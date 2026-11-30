@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAuthUser } from "@/lib/auth"
 import { prisma } from "@/lib/db"
+import { apiError } from "@/lib/monitoring/api-error"
 import { DEFAULT_CURRENCY, getCurrencyDecimals } from "@/lib/constants/currencies"
 import { convertCurrency } from "@/lib/services/exchange-rate"
 import { fromMinorUnits } from "@/lib/currency-conversion"
@@ -359,10 +360,11 @@ export async function GET(
       },
     })
   } catch (error) {
-    console.error("計算結算錯誤:", error)
-    return NextResponse.json(
-      { error: "計算結算失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "計算結算失敗",
+      route: "/api/projects/[id]/settle",
+      method: "GET",
+      request: req,
+    })
   }
 }

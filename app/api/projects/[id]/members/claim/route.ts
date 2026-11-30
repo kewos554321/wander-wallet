@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAuthUser } from "@/lib/auth"
 import { prisma } from "@/lib/db"
+import { apiError } from "@/lib/monitoring/api-error"
 
 // 認領佔位旅伴
 export async function POST(
@@ -98,10 +99,11 @@ export async function POST(
 
     return NextResponse.json(claimedMember)
   } catch (error) {
-    console.error("認領旅伴錯誤:", error)
-    return NextResponse.json(
-      { error: "認領旅伴失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "認領旅伴失敗",
+      route: "/api/projects/[id]/members/claim",
+      method: "POST",
+      request: req,
+    })
   }
 }

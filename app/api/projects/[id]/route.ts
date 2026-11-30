@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAuthUser } from "@/lib/auth"
 import { prisma } from "@/lib/db"
+import { apiError } from "@/lib/monitoring/api-error"
 import { Prisma } from "@prisma/client"
 import { isValidCover } from "@/lib/covers"
 import { expensePayersInclude } from "@/lib/expense-payers-include"
@@ -103,20 +104,12 @@ export async function GET(
       })
     }
   } catch (error: unknown) {
-    const prismaError = error as { message?: string; code?: string; meta?: unknown }
-    console.error("獲取旅程錯誤:", {
-      message: prismaError?.message,
-      code: prismaError?.code,
-      meta: prismaError?.meta,
+    return apiError(error, {
+      message: "獲取旅程失敗",
+      route: "/api/projects/[id]",
+      method: "GET",
+      request: req,
     })
-    return NextResponse.json(
-      {
-        error: "獲取旅程失敗",
-        details: prismaError?.message,
-        code: prismaError?.code,
-      },
-      { status: 500 }
-    )
   }
 }
 
@@ -294,11 +287,12 @@ export async function PUT(
 
     return NextResponse.json(project)
   } catch (error) {
-    console.error("更新旅程錯誤:", error)
-    return NextResponse.json(
-      { error: "更新旅程失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "更新旅程失敗",
+      route: "/api/projects/[id]",
+      method: "PUT",
+      request: req,
+    })
   }
 }
 
@@ -333,11 +327,12 @@ export async function DELETE(
 
     return NextResponse.json({ message: "旅程已刪除" })
   } catch (error) {
-    console.error("刪除旅程錯誤:", error)
-    return NextResponse.json(
-      { error: "刪除旅程失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "刪除旅程失敗",
+      route: "/api/projects/[id]",
+      method: "DELETE",
+      request: req,
+    })
   }
 }
 

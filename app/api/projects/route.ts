@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAuthUser } from "@/lib/auth"
 import { prisma } from "@/lib/db"
+import { apiError } from "@/lib/monitoring/api-error"
 import { DEFAULT_CURRENCY } from "@/lib/constants/currencies"
 import { isValidCover } from "@/lib/covers"
 
@@ -119,15 +120,12 @@ export async function POST(req: NextRequest) {
     
     // 如果是数据库表不存在的错误，提供更明确的提示
     if (prismaError?.code === 'P2022' || prismaError?.message?.includes('does not exist')) {
-      return NextResponse.json(
-        { 
-          error: "資料庫表結構不完整",
-          details: "請運行數據庫遷移：npx prisma migrate dev",
-          code: prismaError?.code,
-          hint: "數據庫中缺少必要的表或列，請檢查遷移狀態並運行遷移。",
-        },
-        { status: 500 }
-      )
+      return apiError(error, {
+        message: "資料庫表結構不完整",
+        route: "/api/projects",
+        method: "POST",
+        request: req,
+      })
     }
 
     // 如果是外鍵約束錯誤，說明用戶不存在
@@ -143,14 +141,12 @@ export async function POST(req: NextRequest) {
       )
     }
     
-    return NextResponse.json(
-      { 
-        error: "創建旅程失敗",
-        details: prismaError?.message || "未知錯誤",
-        code: prismaError?.code,
-      },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "創建旅程失敗",
+      route: "/api/projects",
+      method: "POST",
+      request: req,
+    })
   }
 }
 
@@ -234,14 +230,12 @@ export async function GET(req: NextRequest) {
       code: prismaError?.code,
       meta: prismaError?.meta,
     })
-    return NextResponse.json(
-      {
-        error: "獲取旅程失敗",
-        details: prismaError?.message || String(error),
-        code: prismaError?.code,
-      },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "獲取旅程失敗",
+      route: "/api/projects",
+      method: "GET",
+      request: req,
+    })
   }
 }
 

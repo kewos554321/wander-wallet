@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAuthUser } from "@/lib/auth"
 import { prisma } from "@/lib/db"
+import { apiError } from "@/lib/monitoring/api-error"
 
 // 獲取旅程旅伴列表
 export async function GET(
@@ -47,11 +48,12 @@ export async function GET(
 
     return NextResponse.json(members)
   } catch (error) {
-    console.error("獲取旅伴列表錯誤:", error)
-    return NextResponse.json(
-      { error: "獲取旅伴列表失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "獲取旅伴列表失敗",
+      route: "/api/projects/[id]/members",
+      method: "GET",
+      request: req,
+    })
   }
 }
 
@@ -113,11 +115,12 @@ export async function POST(
 
     return NextResponse.json(newMember, { status: 201 })
   } catch (error) {
-    console.error("新增旅伴錯誤:", error)
-    return NextResponse.json(
-      { error: "新增旅伴失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "新增旅伴失敗",
+      route: "/api/projects/[id]/members",
+      method: "POST",
+      request: req,
+    })
   }
 }
 
@@ -182,11 +185,12 @@ export async function PATCH(
 
     return NextResponse.json(updated)
   } catch (error) {
-    console.error("修改旅伴名稱錯誤:", error)
-    return NextResponse.json(
-      { error: "修改旅伴名稱失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "修改旅伴名稱失敗",
+      route: "/api/projects/[id]/members",
+      method: "PATCH",
+      request: req,
+    })
   }
 }
 
@@ -273,11 +277,12 @@ export async function DELETE(
 
     return NextResponse.json({ message: "旅伴已移除" })
   } catch (error) {
-    console.error("移除旅伴錯誤:", error)
-    return NextResponse.json(
-      { error: "移除旅伴失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "移除旅伴失敗",
+      route: "/api/projects/[id]/members",
+      method: "DELETE",
+      request: req,
+    })
   }
 }
 

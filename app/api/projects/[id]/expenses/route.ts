@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAuthUser } from "@/lib/auth"
 import { prisma } from "@/lib/db"
+import { apiError } from "@/lib/monitoring/api-error"
 import { createActivityLog } from "@/lib/activity-log"
 import { DEFAULT_CURRENCY } from "@/lib/constants/currencies"
 import { Prisma } from "@prisma/client"
@@ -74,11 +75,12 @@ export async function GET(
 
     return NextResponse.json(expenses)
   } catch (error) {
-    console.error("獲取支出列表錯誤:", error)
-    return NextResponse.json(
-      { error: "獲取支出列表失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "獲取支出列表失敗",
+      route: "/api/projects/[id]/expenses",
+      method: "GET",
+      request: req,
+    })
   }
 }
 
@@ -364,10 +366,11 @@ export async function POST(
 
     return NextResponse.json(expense, { status: 201 })
   } catch (error) {
-    console.error("創建支出錯誤:", error)
-    return NextResponse.json(
-      { error: "創建支出失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "創建支出失敗",
+      route: "/api/projects/[id]/expenses",
+      method: "POST",
+      request: req,
+    })
   }
 }

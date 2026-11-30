@@ -19,9 +19,15 @@ vi.mock("@/lib/auth", () => ({
   getAuthUser: vi.fn(),
 }))
 
+// Mock monitoring
+vi.mock("@/lib/monitoring/report", () => ({
+  reportException: vi.fn().mockResolvedValue(undefined),
+}))
+
 import { GET } from "@/app/api/projects/[id]/activity-logs/route"
 import { prisma } from "@/lib/db"
 import { getAuthUser } from "@/lib/auth"
+import { reportException } from "@/lib/monitoring/report"
 
 const mockUser = {
   id: "user-123",
@@ -187,6 +193,15 @@ describe("GET /api/projects/[id]/activity-logs", () => {
 
     expect(response.status).toBe(500)
     expect(data.error).toBe("獲取歷史紀錄失敗")
+    expect(reportException).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({
+        source: "server",
+        route: "/api/projects/[id]/activity-logs",
+        method: "GET",
+        status: 500,
+      })
+    )
   })
 
   it("should order logs by createdAt desc", async () => {

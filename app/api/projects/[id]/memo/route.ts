@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAuthUser } from "@/lib/auth"
 import { prisma } from "@/lib/db"
+import { apiError } from "@/lib/monitoring/api-error"
 
 // 獲取旅程備忘錄
 export async function GET(
@@ -37,11 +38,12 @@ export async function GET(
 
     return NextResponse.json({ memo: project.memo || "" })
   } catch (error) {
-    console.error("獲取備忘錄錯誤:", error)
-    return NextResponse.json(
-      { error: "獲取備忘錄失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "獲取備忘錄失敗",
+      route: "/api/projects/[id]/memo",
+      method: "GET",
+      request: req,
+    })
   }
 }
 
@@ -79,10 +81,11 @@ export async function PUT(
 
     return NextResponse.json({ memo: memo || "" })
   } catch (error) {
-    console.error("更新備忘錄錯誤:", error)
-    return NextResponse.json(
-      { error: "更新備忘錄失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "更新備忘錄失敗",
+      route: "/api/projects/[id]/memo",
+      method: "PUT",
+      request: req,
+    })
   }
 }

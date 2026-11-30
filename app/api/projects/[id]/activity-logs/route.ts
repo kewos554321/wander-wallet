@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAuthUser } from "@/lib/auth"
 import { prisma } from "@/lib/db"
+import { apiError } from "@/lib/monitoring/api-error"
 
 // 獲取旅程的操作歷史紀錄
 export async function GET(
@@ -83,10 +84,11 @@ export async function GET(
       hasMore: offset + logs.length < total,
     })
   } catch (error) {
-    console.error("獲取歷史紀錄錯誤:", error)
-    return NextResponse.json(
-      { error: "獲取歷史紀錄失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "獲取歷史紀錄失敗",
+      route: "/api/projects/[id]/activity-logs",
+      method: "GET",
+      request: req,
+    })
   }
 }

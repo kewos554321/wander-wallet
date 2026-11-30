@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAuthUser } from "@/lib/auth"
 import { prisma } from "@/lib/db"
+import { apiError } from "@/lib/monitoring/api-error"
 
 export interface MileageData {
   waypoints: string[]      // 站點名稱
@@ -52,11 +53,12 @@ export async function GET(
 
     return NextResponse.json(project.mileageData || defaultData)
   } catch (error) {
-    console.error("獲取里程資料錯誤:", error)
-    return NextResponse.json(
-      { error: "獲取里程資料失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "獲取里程資料失敗",
+      route: "/api/projects/[id]/mileage",
+      method: "GET",
+      request: req,
+    })
   }
 }
 
@@ -99,10 +101,11 @@ export async function PUT(
 
     return NextResponse.json(mileageData)
   } catch (error) {
-    console.error("更新里程資料錯誤:", error)
-    return NextResponse.json(
-      { error: "更新里程資料失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "更新里程資料失敗",
+      route: "/api/projects/[id]/mileage",
+      method: "PUT",
+      request: req,
+    })
   }
 }

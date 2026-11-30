@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAuthUser } from "@/lib/auth"
 import { prisma } from "@/lib/db"
+import { apiError } from "@/lib/monitoring/api-error"
+import { reportException } from "@/lib/monitoring/report"
 import { createActivityLog } from "@/lib/activity-log"
 import { deleteFile, extractKeyFromUrl } from "@/lib/r2"
 import { primaryPayerId } from "@/lib/expense-payers"
@@ -76,7 +78,14 @@ export async function DELETE(
             try {
               await deleteFile(key)
             } catch (error) {
-              console.error(`刪除 R2 圖片失敗 (${e.id}):`, error)
+              await reportException(error, {
+                source: "server",
+                level: "warning",
+                notify: false,
+                route: "/api/projects/[id]/expenses/batch",
+                method: "DELETE",
+                context: { operation: "delete-r2-image" },
+              })
             }
           }
         })
@@ -123,10 +132,11 @@ export async function DELETE(
       message: `已刪除 ${result.count} 筆支出`
     })
   } catch (error) {
-    console.error("批量刪除支出錯誤:", error)
-    return NextResponse.json(
-      { error: "批量刪除支出失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "批量刪除支出失敗",
+      route: "/api/projects/[id]/expenses/batch",
+      method: "DELETE",
+      request: req,
+    })
   }
 }

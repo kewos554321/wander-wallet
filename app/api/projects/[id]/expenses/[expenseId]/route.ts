@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAuthUser } from "@/lib/auth"
 import { prisma } from "@/lib/db"
+import { apiError } from "@/lib/monitoring/api-error"
+import { reportException } from "@/lib/monitoring/report"
 import { Prisma } from "@prisma/client"
 import { createActivityLog, createActivityLogInTransaction, diffChanges } from "@/lib/activity-log"
 import { deleteFile, extractKeyFromUrl } from "@/lib/r2"
@@ -76,11 +78,12 @@ export async function GET(
 
     return NextResponse.json(expense)
   } catch (error) {
-    console.error("獲取支出錯誤:", error)
-    return NextResponse.json(
-      { error: "獲取支出失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "獲取支出失敗",
+      route: "/api/projects/[id]/expenses/[expenseId]",
+      method: "GET",
+      request: req,
+    })
   }
 }
 
@@ -567,11 +570,12 @@ export async function PUT(
 
     return NextResponse.json(expense)
   } catch (error) {
-    console.error("更新支出錯誤:", error)
-    return NextResponse.json(
-      { error: "更新支出失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "更新支出失敗",
+      route: "/api/projects/[id]/expenses/[expenseId]",
+      method: "PUT",
+      request: req,
+    })
   }
 }
 
@@ -631,8 +635,14 @@ export async function DELETE(
         try {
           await deleteFile(key)
         } catch (error) {
-          console.error("刪除 R2 圖片失敗:", error)
-          // 繼續執行，不影響支出刪除
+          await reportException(error, {
+            source: "server",
+            level: "warning",
+            notify: false,
+            route: "/api/projects/[id]/expenses/[expenseId]",
+            method: "DELETE",
+            context: { operation: "delete-r2-image" },
+          })
         }
       }
     }
@@ -711,10 +721,11 @@ export async function DELETE(
 
     return NextResponse.json({ message: "支出已刪除" })
   } catch (error) {
-    console.error("刪除支出錯誤:", error)
-    return NextResponse.json(
-      { error: "刪除支出失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "刪除支出失敗",
+      route: "/api/projects/[id]/expenses/[expenseId]",
+      method: "DELETE",
+      request: req,
+    })
   }
 }

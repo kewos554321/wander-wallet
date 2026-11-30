@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAuthUser } from "@/lib/auth"
 import { prisma } from "@/lib/db"
+import { apiError } from "@/lib/monitoring/api-error"
 
 // 加入旅程
 export async function POST(req: NextRequest) {
@@ -85,10 +86,11 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(member, { status: 201 })
   } catch (error) {
-    console.error("加入旅程錯誤:", error)
-    return NextResponse.json(
-      { error: "加入旅程失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "加入旅程失敗",
+      route: "/api/projects/join",
+      method: "POST",
+      request: req,
+    })
   }
 }
