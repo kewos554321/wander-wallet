@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
       message: error instanceof Error ? error.message : "轉換失敗",
       route: "/api/voice/transcribe",
       method: "POST",
-      request: req,
+      request: request,
     })
   }
 }

@@ -104,11 +104,16 @@ export async function GET(
       })
     }
   } catch (error: unknown) {
+    const prismaError = error as { message?: string; code?: string }
     return apiError(error, {
       message: "獲取旅程失敗",
       route: "/api/projects/[id]",
       method: "GET",
       request: req,
+      body: {
+        details: prismaError?.message,
+        code: prismaError?.code,
+      },
     })
   }
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Bug, CheckCircle2, CircleAlert } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -57,6 +57,10 @@ export function ExceptionsView({
   const [status, setStatus] = useState<StatusFilter>("all")
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
+  useEffect(() => {
+    setQuery(initialQuery)
+  }, [initialQuery])
+
   const filteredItems = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
 
@@ -66,7 +70,7 @@ export function ExceptionsView({
       if (status === "resolved" && !item.resolvedAt) return false
       if (!normalizedQuery) return true
 
-      return [item.name, item.message, item.route]
+      return [item.name, item.message, item.route, item.fingerprint]
         .filter((value): value is string => Boolean(value))
         .some((value) => value.toLowerCase().includes(normalizedQuery))
     })

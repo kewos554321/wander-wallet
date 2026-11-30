@@ -36,6 +36,21 @@ describe("exception email", () => {
     expect(text).not.toContain("stack")
   })
 
+  it("redacts PII from the alert name and route", () => {
+    const { subject, text } = formatExceptionAlert(
+      {
+        ...alert,
+        name: "person@example.com",
+        route: "/u/person@example.com?token=secret",
+      },
+      "https://app.test"
+    )
+
+    expect(subject).not.toContain("person@example.com")
+    expect(text).not.toContain("person@example.com")
+    expect(text).not.toContain("token=secret")
+  })
+
   it("sends through Resend with a 5 second timeout", async () => {
     const sent = await sendExceptionAlert(alert)
 

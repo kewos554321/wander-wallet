@@ -35,6 +35,21 @@ describe("apiError", () => {
     )
   })
 
+  it("merges extra response body fields", async () => {
+    const response = await apiError(new Error("boom"), {
+      message: "失敗",
+      route: "/api/x",
+      method: "GET",
+      body: { details: "detail", code: "P2022" },
+    })
+
+    expect(await response.json()).toEqual({
+      error: "失敗",
+      details: "detail",
+      code: "P2022",
+    })
+  })
+
   it("tolerates request-like objects without headers", async () => {
     const response = await apiError(new Error("boom"), {
       message: "失敗",

@@ -309,6 +309,9 @@ describe("POST /api/projects", () => {
 
     expect(response.status).toBe(500)
     expect(data.error).toBe("資料庫表結構不完整")
+    expect(data.code).toBe("P2022")
+    expect(data.details).toContain("prisma migrate")
+    expect(data.hint).toContain("缺少必要的表或列")
   })
 
   it("should handle generic database error", async () => {
@@ -325,6 +328,7 @@ describe("POST /api/projects", () => {
 
     expect(response.status).toBe(500)
     expect(data.error).toBe("創建旅程失敗")
+    expect(data.details).toBe("Unknown error")
   })
 
   it("should create project with currency", async () => {
@@ -385,6 +389,7 @@ describe("POST /api/projects", () => {
 
     expect(response.status).toBe(500)
     expect(data.error).toBe("獲取旅程失敗")
+    expect(data.details).toBe("DB Error")
   })
 
   it("should return 400 with invalid cover format", async () => {

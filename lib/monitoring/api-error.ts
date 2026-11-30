@@ -13,6 +13,7 @@ export interface ApiErrorOptions {
   userId?: string | null
   projectId?: string | null
   context?: Record<string, unknown> | null
+  body?: Record<string, unknown>
 }
 
 export async function apiError(
@@ -36,5 +37,8 @@ export async function apiError(
     notify: options.notify,
   })
 
-  return NextResponse.json({ error: options.message }, { status })
+  return NextResponse.json(
+    { ...options.body, error: options.message },
+    { status }
+  )
 }

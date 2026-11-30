@@ -621,5 +621,6 @@ describe("PUT /api/projects/[id] - additional tests", () => {
 
     expect(response.status).toBe(500)
     expect(data.error).toBe("獲取旅程失敗")
+    expect(data.details).toBe("DB Error")
   })
 })

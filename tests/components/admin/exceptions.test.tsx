@@ -35,6 +35,26 @@ describe("ExceptionsView", () => {
     expect(screen.queryByTestId("exception-row-ex-2")).not.toBeInTheDocument()
   })
 
+  it("matches a fingerprint from the email deep link", () => {
+    render(<ExceptionsView items={EXCEPTION_FIXTURES} initialQuery="demo-fp-prisma-settle" />)
+
+    expect(screen.getByTestId("exception-row-ex-3")).toBeInTheDocument()
+    expect(screen.queryByTestId("exception-row-ex-1")).not.toBeInTheDocument()
+  })
+
+  it("updates the filter when initialQuery changes", () => {
+    const { rerender } = render(
+      <ExceptionsView items={EXCEPTION_FIXTURES} initialQuery="Prisma" />
+    )
+
+    expect(screen.getByTestId("exception-row-ex-3")).toBeInTheDocument()
+
+    rerender(<ExceptionsView items={EXCEPTION_FIXTURES} initialQuery="ChunkLoad" />)
+
+    expect(screen.getByTestId("exception-row-ex-2")).toBeInTheDocument()
+    expect(screen.queryByTestId("exception-row-ex-3")).not.toBeInTheDocument()
+  })
+
   it("opens details and resolves an item", () => {
     const onResolve = vi.fn()
     render(<ExceptionsView items={EXCEPTION_FIXTURES} onResolve={onResolve} />)

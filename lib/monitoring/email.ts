@@ -1,3 +1,8 @@
+import {
+  redactString,
+  sanitizeRoute,
+} from "@/lib/monitoring/sanitize"
+
 export interface ExceptionAlert {
   environment: string
   name: string
@@ -32,13 +37,15 @@ export function formatExceptionAlert(
   alert: ExceptionAlert,
   appUrl: string
 ): { subject: string; text: string } {
-  const subject = `[Wander Wallet][${alert.environment}] ${alert.name} @ ${alert.route ?? "unknown"} (x${alert.occurrences})`
+  const safeName = redactString(alert.name, { numbers: true })
+  const safeRoute = sanitizeRoute(alert.route)
+  const subject = `[Wander Wallet][${alert.environment}] ${safeName} @ ${safeRoute ?? "unknown"} (x${alert.occurrences})`
   const detailUrl = `${appUrl.replace(/\/$/, "")}/admin/exceptions?q=${encodeURIComponent(alert.fingerprint)}`
 
   const text = [
     `環境：${alert.environment}`,
-    `錯誤：${alert.name}`,
-    `Route：${alert.route ?? "—"}`,
+    `錯誤：${safeName}`,
+    `Route：${safeRoute ?? "—"}`,
     `Method：${alert.method ?? "—"}`,
     `Status：${alert.status ?? "—"}`,
     `發生次數：${alert.occurrences}`,

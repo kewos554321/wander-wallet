@@ -22,7 +22,7 @@ function toPathname(value: string): string {
   }
 }
 
-function redactString(value: string, options: { numbers: boolean }): string {
+export function redactString(value: string, options: { numbers: boolean }): string {
   const redacted = value
     .replace(EMAIL_RE, "<email>")
     .replace(LINE_ID_RE, "<line-user>")
@@ -35,7 +35,7 @@ function sanitizeValue(value: unknown, depth: number): unknown {
   if (depth > 3) return null
 
   if (typeof value === "string") {
-    return redactString(value, { numbers: false })
+    return redactString(value, { numbers: true })
   }
 
   if (typeof value === "number" || typeof value === "boolean" || value === null) {
@@ -64,7 +64,7 @@ export function sanitizeException(input: {
   stack?: string | null
 }): { name: string; message: string; stack: string | null } {
   return {
-    name: (input.name || "Error").slice(0, 200),
+    name: redactString(input.name || "Error", { numbers: true }).slice(0, 200),
     message: redactString(input.message, { numbers: true }).slice(0, 2000),
     stack: input.stack
       ? redactString(input.stack, { numbers: false }).slice(0, 8000)
@@ -84,7 +84,7 @@ export function sanitizeContext(context: unknown): Record<string, unknown> | nul
     if (value === undefined) continue
 
     if (key === "urlPath" && typeof value === "string") {
-      result[key] = toPathname(value)
+      result[key] = redactString(toPathname(value), { numbers: true })
       continue
     }
 
@@ -92,4 +92,9 @@ export function sanitizeContext(context: unknown): Record<string, unknown> | nul
   }
 
   return JSON.stringify(result).length > 8000 ? { truncated: true } : result
+}
+
+export function sanitizeRoute(value: string | null | undefined): string | null {
+  if (!value) return null
+  return redactString(toPathname(value), { numbers: true }).slice(0, 500)
 }

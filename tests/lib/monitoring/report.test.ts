@@ -98,6 +98,70 @@ describe("reportException", () => {
     )
   })
 
+  it("does not send when another instance already claimed the alert", async () => {
+    vi.mocked(prisma.exceptionLog.updateMany).mockResolvedValue({ count: 0 } as never)
+
+    await reportException(new Error("boom"), {
+      source: "server",
+      route: "/api/x",
+      method: "GET",
+      status: 500,
+    })
+
+    expect(sendExceptionAlert).not.toHaveBeenCalled()
+    expect(prisma.exceptionLog.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
+            { lastAlertedAt: { lt: expect.any(Date) } },
+          ]),
+        }),
+      })
+    )
+  })
+
+  it("treats an empty throttle as the default 30 minutes", async () => {
+    vi.stubEnv("ALERT_THROTTLE_MINUTES", "")
+
+    await reportException(new Error("boom"), {
+      source: "server",
+      route: "/api/x",
+      method: "GET",
+      status: 500,
+    })
+
+    const where = vi.mocked(prisma.exceptionLog.updateMany).mock.calls[0][0]
+      .where as {
+      OR?: Array<{ lastAlertedAt?: { lt?: Date } }>
+    }
+    const cutoff = where.OR?.find((entry) => entry.lastAlertedAt?.lt)?.lastAlertedAt?.lt
+
+    expect(cutoff?.getTime()).toBeLessThanOrEqual(Date.now() - 29 * 60_000)
+  })
+
+  it("redacts client-supplied PII before storing it", async () => {
+    vi.stubEnv("VERCEL_ENV", "production")
+
+    await reportException(
+      { name: "person@example.com", message: "boom", stack: null },
+      {
+        source: "client",
+        route: "/u/person@example.com?token=secret",
+        context: { urlPath: "/u/person@example.com?token=secret" },
+      }
+    )
+
+    expect(prisma.exceptionLog.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          name: expect.not.stringContaining("person@example.com"),
+          route: "/u/<email>",
+          context: expect.objectContaining({ urlPath: "/u/<email>" }),
+        }),
+      })
+    )
+  })
+
   it("does not write while running tests", async () => {
     vi.stubEnv("VERCEL_ENV", "")
 

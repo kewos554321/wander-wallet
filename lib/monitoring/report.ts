@@ -2,7 +2,11 @@ import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/db"
 import { sendExceptionAlert } from "@/lib/monitoring/email"
 import { createFingerprint } from "@/lib/monitoring/fingerprint"
-import { sanitizeContext, sanitizeException } from "@/lib/monitoring/sanitize"
+import {
+  sanitizeContext,
+  sanitizeException,
+  sanitizeRoute,
+} from "@/lib/monitoring/sanitize"
 import type { ReportExceptionInput } from "@/lib/monitoring/types"
 
 function toErrorParts(error: unknown): { name: string; message: string; stack: string | null } {
@@ -54,7 +58,7 @@ export async function reportException(
 
     const parts = toErrorParts(error)
     const sanitized = sanitizeException(parts)
-    const route = input.route ?? null
+    const route = sanitizeRoute(input.route)
     const fingerprint = createFingerprint({
       source: input.source,
       name: sanitized.name,
@@ -113,9 +117,10 @@ export async function reportException(
       input.notify !== false && level !== "warning" && environment === "production"
     if (!shouldNotify) return
 
-    const configuredThrottle = Number(process.env.ALERT_THROTTLE_MINUTES ?? 30)
+    const rawThrottle = process.env.ALERT_THROTTLE_MINUTES?.trim()
+    const configuredThrottle = rawThrottle ? Number(rawThrottle) : Number.NaN
     const throttleMinutes =
-      Number.isFinite(configuredThrottle) && configuredThrottle >= 0
+      Number.isFinite(configuredThrottle) && configuredThrottle > 0
         ? configuredThrottle
         : 30
     const cutoff = new Date(now.getTime() - throttleMinutes * 60_000)

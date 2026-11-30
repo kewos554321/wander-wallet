@@ -125,6 +125,11 @@ export async function POST(req: NextRequest) {
         route: "/api/projects",
         method: "POST",
         request: req,
+        body: {
+          details: "請運行數據庫遷移：npx prisma migrate dev",
+          code: prismaError?.code,
+          hint: "數據庫中缺少必要的表或列，請檢查遷移狀態並運行遷移。",
+        },
       })
     }
 
@@ -146,6 +151,10 @@ export async function POST(req: NextRequest) {
       route: "/api/projects",
       method: "POST",
       request: req,
+      body: {
+        details: prismaError?.message || "未知錯誤",
+        code: prismaError?.code,
+      },
     })
   }
 }
@@ -235,6 +244,10 @@ export async function GET(req: NextRequest) {
       route: "/api/projects",
       method: "GET",
       request: req,
+      body: {
+        details: prismaError?.message || String(error),
+        code: prismaError?.code,
+      },
     })
   }
 }
