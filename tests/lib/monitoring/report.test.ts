@@ -82,6 +82,22 @@ describe("reportException", () => {
     expect(sendExceptionAlert).toHaveBeenCalledTimes(1)
   })
 
+  it("accepts serialized client error objects", async () => {
+    await reportException(
+      { name: "TypeError", message: "boom", stack: "at client.ts:1:1" },
+      { source: "client", route: "/demo" }
+    )
+
+    expect(prisma.exceptionLog.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          name: "TypeError",
+          message: "boom",
+        }),
+      })
+    )
+  })
+
   it("does not alert for warnings or development", async () => {
     await reportException(new Error("warn"), {
       source: "server",

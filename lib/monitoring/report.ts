@@ -14,6 +14,21 @@ function toErrorParts(error: unknown): { name: string; message: string; stack: s
     }
   }
 
+  if (typeof error === "object" && error !== null && "message" in error) {
+    const candidate = error as { name?: unknown; message?: unknown; stack?: unknown }
+    return {
+      name:
+        typeof candidate.name === "string" && candidate.name
+          ? candidate.name
+          : "Error",
+      message:
+        typeof candidate.message === "string"
+          ? candidate.message
+          : String(candidate.message ?? "Unknown error"),
+      stack: typeof candidate.stack === "string" ? candidate.stack : null,
+    }
+  }
+
   if (typeof error === "string") {
     return { name: "Error", message: error, stack: null }
   }
