@@ -36,7 +36,11 @@ export function AdminShell({ children, demo = false }: AdminShellProps) {
   const navItems: AdminNavItem[] = [
     { label: "儀表板", href: "/admin", icon: LayoutDashboard },
     { label: "廣告管理", href: "/admin/ads", icon: Megaphone },
-    ...(demo ? [{ label: "例外紀錄", href: "/demo/admin/exceptions", icon: Bug }] : []),
+    {
+      label: "例外紀錄",
+      href: demo ? "/demo/admin/exceptions" : "/admin/exceptions",
+      icon: Bug,
+    },
     { label: "數據分析", href: "/admin/analytics", icon: BarChart3 },
     { label: "設定", href: "/admin/settings", icon: Settings },
     ...(demo ? [{ label: "回 Demo 目錄", href: "/demo", icon: ArrowLeft, exact: true }] : []),

@@ -12,7 +12,7 @@ describe("AdminShell", () => {
     vi.mocked(usePathname).mockReturnValue("/admin/ads")
   })
 
-  it("keeps the real admin nav unchanged in Phase 0", () => {
+  it("shows the real exception page next to ads", () => {
     render(
       <AdminShell>
         <p>content</p>
@@ -20,7 +20,7 @@ describe("AdminShell", () => {
     )
 
     expect(screen.getByRole("link", { name: /廣告管理/ })).toHaveAttribute("href", "/admin/ads")
-    expect(screen.queryByRole("link", { name: /例外紀錄/ })).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /例外紀錄/ })).toHaveAttribute("href", "/admin/exceptions")
   })
 
   it("adds the demo exception route next to ads and marks fake data", () => {
