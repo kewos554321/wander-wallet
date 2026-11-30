@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { apiError } from "@/lib/monitoring/api-error"
 import { prisma } from "@/lib/db"
 import { createSessionToken, getLineProfile } from "@/lib/auth"
 
@@ -87,10 +88,11 @@ export async function POST(req: NextRequest) {
       sessionToken,
     })
   } catch (error) {
-    console.error("LIFF auth error:", error)
-    return NextResponse.json(
-      { error: "Authentication failed" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "Authentication failed",
+      route: "/api/auth/liff",
+      method: "POST",
+      request: req,
+    })
   }
 }

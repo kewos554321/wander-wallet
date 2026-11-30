@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { apiError } from "@/lib/monitoring/api-error"
 import { getAuthUser } from "@/lib/auth"
 import { parseExpenses, type MemberInfo } from "@/lib/ai/expense-parser"
 
@@ -57,11 +58,14 @@ export async function POST(req: NextRequest) {
       data: result,
     })
   } catch (error) {
-    console.error("Voice parse error:", error)
-
     const message =
       error instanceof Error ? error.message : "解析失敗，請重試"
 
-    return NextResponse.json({ error: message }, { status: 500 })
+    return apiError(error, {
+      message,
+      route: "/api/voice/parse",
+      method: "POST",
+      request: req,
+    })
   }
 }

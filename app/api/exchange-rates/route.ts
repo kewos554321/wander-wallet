@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { apiError } from "@/lib/monitoring/api-error"
 import { getAuthUser } from "@/lib/auth"
 import {
   getExchangeRates,
@@ -89,13 +90,25 @@ export async function GET(req: NextRequest) {
       usingFallback: rates.isFallback ?? isUsingFallbackRates(),
     })
   } catch (error) {
-    console.error("Exchange rate API error:", error)
     if (
       error instanceof Error &&
       (error.name === "HistoricalRateError" || error.name === "RateSeriesError")
     ) {
-      return NextResponse.json({ error: error.message }, { status: 502 })
+      return apiError(error, {
+        message: error.message,
+        route: "/api/exchange-rates",
+        method: "GET",
+        request: req,
+        status: 502,
+        level: "warning",
+        notify: false,
+      })
     }
-    return NextResponse.json({ error: "匯率查詢失敗" }, { status: 500 })
+    return apiError(error, {
+      message: "匯率查詢失敗",
+      route: "/api/exchange-rates",
+      method: "GET",
+      request: req,
+    })
   }
 }

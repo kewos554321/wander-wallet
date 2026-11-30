@@ -29,7 +29,7 @@ export async function apiError(
     route: options.route,
     method: options.method,
     status,
-    requestId: options.request?.headers.get("x-request-id") ?? null,
+    requestId: options.request?.headers?.get?.("x-request-id") ?? null,
     userId: options.userId ?? null,
     projectId: options.projectId ?? null,
     context: options.context ?? null,

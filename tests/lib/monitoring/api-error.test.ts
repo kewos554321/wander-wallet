@@ -35,6 +35,17 @@ describe("apiError", () => {
     )
   })
 
+  it("tolerates request-like objects without headers", async () => {
+    const response = await apiError(new Error("boom"), {
+      message: "失敗",
+      route: "/api/x",
+      method: "POST",
+      request: {} as Request,
+    })
+
+    expect(response.status).toBe(500)
+  })
+
   it("passes warning and notify flags through", async () => {
     await apiError(new Error("warn"), {
       message: "警告",

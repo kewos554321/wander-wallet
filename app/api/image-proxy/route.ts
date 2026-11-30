@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { apiError } from "@/lib/monitoring/api-error"
 
 // 代理外部圖片以避免 CORS 問題
 export async function GET(req: NextRequest) {
@@ -43,7 +44,11 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ dataUrl })
   } catch (error) {
-    console.error("圖片代理錯誤:", error)
-    return NextResponse.json({ error: "取得圖片失敗" }, { status: 500 })
+    return apiError(error, {
+      message: "取得圖片失敗",
+      route: "/api/image-proxy",
+      method: "GET",
+      request: req,
+    })
   }
 }

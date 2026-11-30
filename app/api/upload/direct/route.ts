@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { apiError } from "@/lib/monitoring/api-error"
 import { getAuthUser } from "@/lib/auth"
 import { uploadToR2, generateFileKey, getPublicUrl } from "@/lib/r2"
 
@@ -53,10 +54,11 @@ export async function POST(req: NextRequest) {
       key,
     })
   } catch (error) {
-    console.error("上傳圖片錯誤:", error)
-    return NextResponse.json(
-      { error: "上傳圖片失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "上傳圖片失敗",
+      route: "/api/upload/direct",
+      method: "POST",
+      request: req,
+    })
   }
 }

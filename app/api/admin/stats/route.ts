@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
+import { apiError } from "@/lib/monitoring/api-error"
 
 // GET /api/admin/stats - 獲取儀表板統計數據
 export async function GET() {
@@ -45,10 +46,10 @@ export async function GET() {
       todayClicks: todayAnalytics._sum.clicks ?? 0,
     })
   } catch (error) {
-    console.error("獲取統計數據錯誤:", error)
-    return NextResponse.json(
-      { error: "獲取統計數據失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "獲取統計數據失敗",
+      route: "/api/admin/stats",
+      method: "GET",
+    })
   }
 }

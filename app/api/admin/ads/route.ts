@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { apiError } from "@/lib/monitoring/api-error"
 import { prisma } from "@/lib/db"
 import type { AdPlacementType, AdType, AdStatus } from "@/types/ads"
 
@@ -26,11 +27,12 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(ads)
   } catch (error) {
-    console.error("獲取廣告列表錯誤:", error)
-    return NextResponse.json(
-      { error: "獲取廣告列表失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "獲取廣告列表失敗",
+      route: "/api/admin/ads",
+      method: "GET",
+      request: req,
+    })
   }
 }
 
@@ -128,10 +130,11 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(advertisement, { status: 201 })
   } catch (error) {
-    console.error("建立廣告錯誤:", error)
-    return NextResponse.json(
-      { error: "建立廣告失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "建立廣告失敗",
+      route: "/api/admin/ads",
+      method: "POST",
+      request: req,
+    })
   }
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { apiError } from "@/lib/monitoring/api-error"
 import { getAuthUser } from "@/lib/auth"
 import { getUploadUrl, generateFileKey, getPublicUrl, deleteFile, extractKeyFromUrl } from "@/lib/r2"
 
@@ -43,11 +44,12 @@ export async function POST(req: NextRequest) {
       key,
     })
   } catch (error) {
-    console.error("取得上傳 URL 錯誤:", error)
-    return NextResponse.json(
-      { error: "取得上傳 URL 失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "取得上傳 URL 失敗",
+      route: "/api/upload",
+      method: "POST",
+      request: req,
+    })
   }
 }
 
@@ -78,10 +80,11 @@ export async function DELETE(req: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("刪除圖片錯誤:", error)
-    return NextResponse.json(
-      { error: "刪除圖片失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "刪除圖片失敗",
+      route: "/api/upload",
+      method: "DELETE",
+      request: req,
+    })
   }
 }

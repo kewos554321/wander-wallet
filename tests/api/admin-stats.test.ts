@@ -13,7 +13,12 @@ vi.mock("@/lib/db", () => ({
   },
 }))
 
+vi.mock("@/lib/monitoring/report", () => ({
+  reportException: vi.fn().mockResolvedValue(undefined),
+}))
+
 import { prisma } from "@/lib/db"
+import { reportException } from "@/lib/monitoring/report"
 import { GET } from "@/app/api/admin/stats/route"
 
 describe("Admin Stats API", () => {
@@ -98,6 +103,15 @@ describe("Admin Stats API", () => {
 
       expect(response.status).toBe(500)
       expect(data.error).toBe("獲取統計數據失敗")
+      expect(reportException).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.objectContaining({
+          source: "server",
+          route: "/api/admin/stats",
+          method: "GET",
+          status: 500,
+        })
+      )
 
       consoleError.mockRestore()
     })

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { apiError } from "@/lib/monitoring/api-error"
 import { getAuthUser } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import type { Prisma } from "@prisma/client"
@@ -29,8 +30,12 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(user)
   } catch (error) {
-    console.error("獲取用戶資料失敗:", error)
-    return NextResponse.json({ error: "獲取失敗" }, { status: 500 })
+    return apiError(error, {
+      message: "獲取失敗",
+      route: "/api/users/profile",
+      method: "GET",
+      request: request,
+    })
   }
 }
 
@@ -96,7 +101,11 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json(user)
   } catch (error) {
-    console.error("更新用戶資料失敗:", error)
-    return NextResponse.json({ error: "更新失敗" }, { status: 500 })
+    return apiError(error, {
+      message: "更新失敗",
+      route: "/api/users/profile",
+      method: "PUT",
+      request: request,
+    })
   }
 }

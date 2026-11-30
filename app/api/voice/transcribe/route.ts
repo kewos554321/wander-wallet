@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { apiError } from "@/lib/monitoring/api-error"
 import { getAuthUser } from "@/lib/auth"
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY
@@ -59,10 +60,11 @@ export async function POST(request: NextRequest) {
       duration: result.duration,
     })
   } catch (error) {
-    console.error("Transcribe error:", error)
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "轉換失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: error instanceof Error ? error.message : "轉換失敗",
+      route: "/api/voice/transcribe",
+      method: "POST",
+      request: req,
+    })
   }
 }

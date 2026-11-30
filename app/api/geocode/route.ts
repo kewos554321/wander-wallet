@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { apiError } from "@/lib/monitoring/api-error"
 
 const NOMINATIM_BASE_URL = "https://nominatim.openstreetmap.org"
 
@@ -91,10 +92,11 @@ export async function GET(req: NextRequest) {
       { status: 400 }
     )
   } catch (error) {
-    console.error("地理編碼錯誤:", error)
-    return NextResponse.json(
-      { error: "地理編碼服務暫時無法使用" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "地理編碼服務暫時無法使用",
+      route: "/api/geocode",
+      method: "GET",
+      request: req,
+    })
   }
 }

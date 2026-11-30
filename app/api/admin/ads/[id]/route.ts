@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { apiError } from "@/lib/monitoring/api-error"
 import { prisma } from "@/lib/db"
 import type { AdPlacementType, AdType, AdStatus } from "@/types/ads"
 
@@ -36,11 +37,12 @@ export async function GET(req: NextRequest, context: RouteContext) {
 
     return NextResponse.json(advertisement)
   } catch (error) {
-    console.error("獲取廣告詳情錯誤:", error)
-    return NextResponse.json(
-      { error: "獲取廣告詳情失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "獲取廣告詳情失敗",
+      route: "/api/admin/ads/[id]",
+      method: "GET",
+      request: req,
+    })
   }
 }
 
@@ -162,11 +164,12 @@ export async function PUT(req: NextRequest, context: RouteContext) {
 
     return NextResponse.json(advertisement)
   } catch (error) {
-    console.error("更新廣告錯誤:", error)
-    return NextResponse.json(
-      { error: "更新廣告失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "更新廣告失敗",
+      route: "/api/admin/ads/[id]",
+      method: "PUT",
+      request: req,
+    })
   }
 }
 
@@ -218,11 +221,12 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
 
     return NextResponse.json(advertisement)
   } catch (error) {
-    console.error("部分更新廣告錯誤:", error)
-    return NextResponse.json(
-      { error: "更新廣告失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "更新廣告失敗",
+      route: "/api/admin/ads/[id]",
+      method: "PATCH",
+      request: req,
+    })
   }
 }
 
@@ -257,10 +261,11 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("刪除廣告錯誤:", error)
-    return NextResponse.json(
-      { error: "刪除廣告失敗" },
-      { status: 500 }
-    )
+    return apiError(error, {
+      message: "刪除廣告失敗",
+      route: "/api/admin/ads/[id]",
+      method: "DELETE",
+      request: req,
+    })
   }
 }

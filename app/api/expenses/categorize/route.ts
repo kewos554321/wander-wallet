@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { apiError } from "@/lib/monitoring/api-error"
 import { getAuthUser } from "@/lib/auth"
 import { classifyExpenseCategory } from "@/lib/ai/category-classifier"
 
@@ -37,10 +38,13 @@ export async function POST(req: NextRequest) {
       data: result,
     })
   } catch (error) {
-    console.error("Category classify error:", error)
-
     const message = error instanceof Error ? error.message : "分類失敗，請重試"
 
-    return NextResponse.json({ error: message }, { status: 500 })
+    return apiError(error, {
+      message,
+      route: "/api/expenses/categorize",
+      method: "POST",
+      request: req,
+    })
   }
 }
