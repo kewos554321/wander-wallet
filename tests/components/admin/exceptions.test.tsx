@@ -86,4 +86,36 @@ describe("ExceptionsView", () => {
 
     expect(screen.getByText("目前沒有例外紀錄")).toBeInTheDocument()
   })
+
+  it("sends a test alert from the header button", () => {
+    const onTestAlert = vi.fn()
+    render(
+      <ExceptionsView
+        items={[]}
+        onTestAlert={onTestAlert}
+        testAlertState={{ ok: true, message: "已寄出測試告警到 me@example.com" }}
+      />
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "寄送測試告警" }))
+
+    expect(onTestAlert).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId("test-alert-result")).toHaveTextContent(
+      "已寄出測試告警到 me@example.com"
+    )
+  })
+
+  it("disables the test alert button while sending", () => {
+    render(<ExceptionsView items={[]} onTestAlert={vi.fn()} testAlertPending />)
+
+    expect(screen.getByRole("button", { name: "寄送中…" })).toBeDisabled()
+  })
+
+  it("does not render the test alert button without a handler", () => {
+    render(<ExceptionsView items={EXCEPTION_FIXTURES} />)
+
+    expect(
+      screen.queryByRole("button", { name: "寄送測試告警" })
+    ).not.toBeInTheDocument()
+  })
 })

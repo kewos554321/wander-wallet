@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { formatExceptionAlert, sendExceptionAlert } from "@/lib/monitoring/email"
+import {
+  formatExceptionAlert,
+  sendExceptionAlert,
+  sendExceptionAlertDetailed,
+} from "@/lib/monitoring/email"
 
 const alert = {
   environment: "production",
@@ -51,6 +55,27 @@ describe("exception email", () => {
     expect(text).not.toContain("token=secret")
   })
 
+  it("labels the email as an exception alert", () => {
+    const { subject, text } = formatExceptionAlert(alert, "https://app.test")
+
+    expect(subject).toBe(
+      "[Wander Wallet][例外告警][production] TypeError @ /api/projects/[id]/expenses (x5)"
+    )
+    expect(text).toContain("⚠️ Wander Wallet 系統例外告警")
+    expect(text).toContain("這是系統自動發送的例外通知，請盡快確認。")
+  })
+
+  it("marks manual test alerts so nobody mistakes them for real errors", () => {
+    const { subject, text } = formatExceptionAlert(
+      { ...alert, kind: "test" },
+      "https://app.test"
+    )
+
+    expect(subject).toContain("[測試告警]")
+    expect(text).toContain("🧪 Wander Wallet 測試告警")
+    expect(text).toContain("這是管理員手動觸發的測試通知，不是真實錯誤。")
+  })
+
   it("sends through Resend with a 5 second timeout", async () => {
     const sent = await sendExceptionAlert(alert)
 
@@ -59,5 +84,38 @@ describe("exception email", () => {
       "https://api.resend.com/emails",
       expect.objectContaining({ method: "POST" })
     )
+  })
+
+  it("returns the Resend error message when delivery fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 403,
+        statusText: "Forbidden",
+        json: vi.fn().mockResolvedValue({
+          message: "You can only send testing emails to your own email address",
+        }),
+      })
+    )
+
+    const result = await sendExceptionAlertDetailed(alert)
+
+    expect(result).toEqual({
+      ok: false,
+      skipped: false,
+      status: 403,
+      error: "You can only send testing emails to your own email address",
+    })
+  })
+
+  it("reports missing configuration as skipped", async () => {
+    vi.stubEnv("RESEND_API_KEY", "")
+
+    const result = await sendExceptionAlertDetailed(alert)
+
+    expect(result.ok).toBe(false)
+    expect(result.skipped).toBe(true)
+    expect(fetch).not.toHaveBeenCalled()
   })
 })

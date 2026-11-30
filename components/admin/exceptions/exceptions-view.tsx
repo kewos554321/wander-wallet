@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { Bug, CheckCircle2, CircleAlert } from "lucide-react"
+import { Bug, CheckCircle2, CircleAlert, Send } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -10,11 +10,19 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import type { ExceptionItem, ExceptionLevel, ExceptionSource } from "./types"
 
+export interface TestAlertState {
+  ok: boolean
+  message: string
+}
+
 interface ExceptionsViewProps {
   items: ExceptionItem[]
   initialQuery?: string
   loading?: boolean
   onResolve?: (id: string, resolved: boolean) => void | Promise<void>
+  onTestAlert?: () => void | Promise<void>
+  testAlertPending?: boolean
+  testAlertState?: TestAlertState | null
 }
 
 type SourceFilter = "all" | ExceptionSource
@@ -51,6 +59,9 @@ export function ExceptionsView({
   initialQuery = "",
   loading = false,
   onResolve,
+  onTestAlert,
+  testAlertPending = false,
+  testAlertState = null,
 }: ExceptionsViewProps) {
   const [query, setQuery] = useState(initialQuery)
   const [source, setSource] = useState<SourceFilter>("all")
@@ -80,10 +91,39 @@ export function ExceptionsView({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">例外紀錄</h1>
-        <p className="text-muted-foreground">追蹤前後端錯誤、發生次數與處理狀態</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">例外紀錄</h1>
+          <p className="text-muted-foreground">追蹤前後端錯誤、發生次數與處理狀態</p>
+        </div>
+        {onTestAlert && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void onTestAlert()}
+            disabled={testAlertPending}
+            data-testid="test-alert-button"
+          >
+            <Send />
+            {testAlertPending ? "寄送中…" : "寄送測試告警"}
+          </Button>
+        )}
       </div>
+
+      {testAlertState && (
+        <div
+          role="status"
+          data-testid="test-alert-result"
+          className={cn(
+            "rounded-lg border px-4 py-3 text-sm",
+            testAlertState.ok
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-red-200 bg-red-50 text-red-800"
+          )}
+        >
+          {testAlertState.message}
+        </div>
+      )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Input

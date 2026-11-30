@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { ExceptionsView } from "@/components/admin/exceptions/exceptions-view"
+import type { TestAlertState } from "@/components/admin/exceptions/exceptions-view"
 import type { ExceptionItem } from "@/components/admin/exceptions/types"
 
 function ExceptionsAdmin() {
@@ -12,6 +13,8 @@ function ExceptionsAdmin() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  const [sendingAlert, setSendingAlert] = useState(false)
+  const [alertState, setAlertState] = useState<TestAlertState | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -65,6 +68,33 @@ function ExceptionsAdmin() {
     )
   }, [])
 
+  const handleTestAlert = useCallback(async () => {
+    setSendingAlert(true)
+    setAlertState(null)
+
+    try {
+      const response = await fetch("/api/admin/exceptions/test-alert", {
+        method: "POST",
+      })
+      const data = await response.json().catch(() => ({}))
+      if (response.ok && data.ok) {
+        setAlertState({
+          ok: true,
+          message: `已寄出測試告警到 ${data.to ?? "ALERT_EMAIL_TO"}`,
+        })
+      } else {
+        setAlertState({
+          ok: false,
+          message: data.error ?? `寄送失敗（HTTP ${response.status}）`,
+        })
+      }
+    } catch {
+      setAlertState({ ok: false, message: "無法連線到測試端點" })
+    } finally {
+      setSendingAlert(false)
+    }
+  }, [])
+
   return (
     <div className="space-y-4">
       {error && (
@@ -84,6 +114,9 @@ function ExceptionsAdmin() {
         initialQuery={q}
         loading={loading}
         onResolve={handleResolve}
+        onTestAlert={handleTestAlert}
+        testAlertPending={sendingAlert}
+        testAlertState={alertState}
       />
     </div>
   )
