@@ -9,6 +9,11 @@ import type { OverviewProject, OverviewMember, OverviewExpense, ProjectSummary }
 import type { SettleData, SettleExpenseDetail } from "@/lib/hooks/useSettlement"
 import type { RecentRate } from "@/lib/recent-rates"
 import type { ProjectFormValues } from "@/lib/hooks/use-project-form"
+import type { MembersProject } from "@/lib/hooks/useProjectMembers"
+import type {
+  MemberExpenseRecord,
+  MemberExpenseRecords,
+} from "@/components/v2/members/remove-member-sheet"
 import type { DraftMember } from "@/components/v2/expense-form/use-expense-draft"
 import type { ExpenseItemResult } from "@/lib/ai/expense-parser"
 import { parsedToQuickItems, type QuickItem } from "@/lib/quick-expense/draft"
@@ -27,6 +32,31 @@ const NAME: Record<MemberId, string> = { me: "我", ming: "阿明", kai: "阿凱
 export const DEMO_USER: { name: string; image: string | null } = { name: "我", image: null }
 
 export const DEMO_MEMBERS: DraftMember[] = IDS.map((id) => ({ id, displayName: NAME[id], image: null }))
+
+// Member-management demo: the four trip companions plus one newly added
+// placeholder ("小寶") who has no expenses yet, so both the safe-removal and
+// the blocked-removal paths can be tried.
+export const DEMO_MEMBERS_PROJECT: MembersProject = {
+  id: DEMO_PROJECT_ID,
+  name: DEMO_TRIP_NAME,
+  createdBy: "u-me",
+  creator: { id: "u-me", name: "我", email: "me@demo" },
+  joinMode: "both",
+  members: [
+    {
+      id: "me",
+      userId: "u-me",
+      role: "owner",
+      displayName: "我",
+      claimedAt: "2026-10-01T00:00:00.000Z",
+      user: { id: "u-me", name: "我", email: "me@demo", image: null },
+    },
+    { id: "ming", userId: null, role: "member", displayName: "阿明", claimedAt: null, user: null },
+    { id: "kai", userId: null, role: "member", displayName: "阿凱", claimedAt: null, user: null },
+    { id: "ting", userId: null, role: "member", displayName: "小婷", claimedAt: null, user: null },
+    { id: "bao", userId: null, role: "member", displayName: "小寶", claimedAt: null, user: null },
+  ],
+}
 
 function expenseMember(id: MemberId): ExpenseMember {
   return {
@@ -82,6 +112,30 @@ function buildExpense(seed: ExpenseSeed): ProjectExpense {
 }
 
 export const DEMO_EXPENSES: ProjectExpense[] = EXPENSE_SEEDS.map(buildExpense)
+
+const toExpenseRecord = (expense: ProjectExpense): MemberExpenseRecord => ({
+  id: expense.id,
+  description: expense.description,
+  amount: expense.amount,
+  currency: expense.currency,
+  expenseDate: expense.expenseDate,
+})
+
+// Expense guard lists for the member-management demo, derived from the same
+// fake expenses the rest of the demo shows.
+export const DEMO_MEMBER_EXPENSE_RECORDS = DEMO_MEMBERS_PROJECT.members.reduce<
+  Record<string, MemberExpenseRecords>
+>((acc, member) => {
+  acc[member.id] = {
+    paid: DEMO_EXPENSES.filter((expense) => expense.payers.some((payer) => payer.memberId === member.id)).map(
+      toExpenseRecord
+    ),
+    shared: DEMO_EXPENSES.filter((expense) =>
+      expense.participants.some((row) => row.member.id === member.id)
+    ).map(toExpenseRecord),
+  }
+  return acc
+}, {})
 
 // The map demo needs the same trip with real coordinates. 10 of the 12
 // expenses get a Tokyo location; the other two stay location-less so the

@@ -4,6 +4,11 @@ import { useCallback, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useAuthFetch, useLiff } from "@/components/auth/liff-provider"
 import type { JoinMode } from "@/lib/hooks/use-project-form"
+import {
+  memberExpenseRecords,
+  type MemberExpenseRecords,
+  type MemberExpenseSource,
+} from "@/lib/member-expenses"
 
 export interface ManagedMember {
   id: string
@@ -21,6 +26,8 @@ export interface MembersProject {
   creator: { id: string; name: string | null; email: string }
   members: ManagedMember[]
   joinMode: JoinMode
+  /** The project detail endpoint already includes expenses; used to explain removal blocks. */
+  expenses?: MemberExpenseSource[]
 }
 
 export function useProjectMembers(projectId: string) {
@@ -30,6 +37,7 @@ export function useProjectMembers(projectId: string) {
   const [project, setProject] = useState<MembersProject | null>(null)
   const [loading, setLoading] = useState(true)
   const [removing, setRemoving] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState<string | null>(null)
 
   const refetch = useCallback(async () => {
     try {
@@ -73,6 +81,37 @@ export function useProjectMembers(projectId: string) {
       }
     },
     [authFetch, projectId, refetch]
+  )
+
+  const renameMember = useCallback(
+    async (memberId: string, name: string): Promise<string | null> => {
+      const trimmed = name.trim()
+      if (!trimmed) return "名稱不能為空"
+      setRenaming(memberId)
+      try {
+        const res = await authFetch(`/api/projects/${projectId}/members`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ memberId, name: trimmed }),
+        })
+        if (!res.ok) {
+          const data = await res.json()
+          return data.error || "修改失敗"
+        }
+        await refetch()
+        return null
+      } catch {
+        return "修改失敗"
+      } finally {
+        setRenaming(null)
+      }
+    },
+    [authFetch, projectId, refetch]
+  )
+
+  const getMemberExpenseRecords = useCallback(
+    (memberId: string): MemberExpenseRecords => memberExpenseRecords(project?.expenses, memberId),
+    [project]
   )
 
   const deleteRequest = useCallback(
@@ -127,5 +166,18 @@ export function useProjectMembers(projectId: string) {
 
   const isOwner = !!project && (project.createdBy === user?.id || project.creator?.id === user?.id)
 
-  return { project, loading, isOwner, currentUserId: user?.id ?? null, removing, refetch, addMember, removeMember, batchRemove }
+  return {
+    project,
+    loading,
+    isOwner,
+    currentUserId: user?.id ?? null,
+    removing,
+    renaming,
+    refetch,
+    addMember,
+    renameMember,
+    removeMember,
+    batchRemove,
+    getMemberExpenseRecords,
+  }
 }

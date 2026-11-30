@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ChevronRight, Settings2, Share2, UserMinus, UserPlus } from "lucide-react"
+import { ChevronRight, Pencil, Settings2, Share2, UserMinus, UserPlus } from "lucide-react"
 import type { MembersProject } from "@/lib/hooks/useProjectMembers"
 import { JOIN_MODE_OPTIONS } from "@/lib/hooks/use-project-form"
 import { V2TopBar } from "@/components/v2/layout/v2-top-bar"
@@ -13,6 +13,11 @@ export interface MembersV2ViewProps {
   onInvite: () => void
   onAdd: () => void
   onRemove: (memberId: string) => void
+  /** Rename is only offered for placeholder companions (not claimed accounts). */
+  onRename?: (memberId: string) => void
+  /** Override for the demo area, which is not under /projects. */
+  backHref?: string
+  settingsHref?: string
 }
 
 const pillButton =
@@ -25,7 +30,11 @@ export function MembersV2View(props: MembersV2ViewProps) {
 
   return (
     <>
-      <V2TopBar title="旅伴" backHref={`/projects/${project.id}`} titleClassName="text-[17px] font-semibold" />
+      <V2TopBar
+        title="旅伴"
+        backHref={props.backHref ?? `/projects/${project.id}`}
+        titleClassName="text-[17px] font-semibold"
+      />
       <div className="mx-4 mb-4 mt-3.5 rounded-2xl border border-v2-line bg-v2-surface p-4">
         <div className="mb-1 flex items-center justify-between">
           <p className="m-0 text-[13px] font-bold text-v2-lake">旅伴列表</p>
@@ -76,15 +85,28 @@ export function MembersV2View(props: MembersV2ViewProps) {
                 </span>
               </span>
               {canManage && (
-                <button
-                  type="button"
-                  aria-label={`移除${member.displayName}`}
-                  disabled={props.removing === member.id}
-                  onClick={() => props.onRemove(member.id)}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-v2-sm text-v2-danger disabled:opacity-40"
-                >
-                  <UserMinus className="h-4 w-4" strokeWidth={1.7} />
-                </button>
+                <span className="flex shrink-0 items-center gap-1">
+                  {isPlaceholder && props.onRename && (
+                    <button
+                      type="button"
+                      aria-label={`改名${member.displayName}`}
+                      title="改名"
+                      onClick={() => props.onRename!(member.id)}
+                      className="flex h-8 w-8 items-center justify-center rounded-v2-sm text-v2-ink-muted"
+                    >
+                      <Pencil className="h-4 w-4" strokeWidth={1.7} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={`移除${member.displayName}`}
+                    disabled={props.removing === member.id}
+                    onClick={() => props.onRemove(member.id)}
+                    className="flex h-8 w-8 items-center justify-center rounded-v2-sm text-v2-danger disabled:opacity-40"
+                  >
+                    <UserMinus className="h-4 w-4" strokeWidth={1.7} />
+                  </button>
+                </span>
               )}
             </div>
           )
@@ -92,7 +114,7 @@ export function MembersV2View(props: MembersV2ViewProps) {
       </div>
       <div className="mx-4 mb-4 rounded-2xl border border-v2-line bg-v2-surface">
         <Link
-          href={`/projects/${project.id}/settings`}
+          href={props.settingsHref ?? `/projects/${project.id}/settings`}
           aria-label={`旅伴加入方式，目前為${joinModeOption.label}，前往旅程設定修改`}
           className="flex items-center gap-3 px-4 py-3.5"
         >

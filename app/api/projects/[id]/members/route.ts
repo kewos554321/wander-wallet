@@ -121,6 +121,75 @@ export async function POST(
   }
 }
 
+// 修改佔位旅伴名稱（只有旅程創建者可以修改）
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params
+    const authUser = await getAuthUser(req)
+    if (!authUser) {
+      return NextResponse.json({ error: "未授權" }, { status: 401 })
+    }
+
+    const body = await req.json()
+    const { memberId, name } = body
+
+    if (!memberId || typeof memberId !== "string") {
+      return NextResponse.json({ error: "旅伴ID必填" }, { status: 400 })
+    }
+
+    if (!name || typeof name !== "string") {
+      return NextResponse.json({ error: "名稱必填" }, { status: 400 })
+    }
+
+    const trimmedName = name.trim()
+
+    if (trimmedName.length === 0) {
+      return NextResponse.json({ error: "名稱不能為空" }, { status: 400 })
+    }
+
+    const project = await prisma.project.findUnique({
+      where: { id },
+    })
+
+    if (!project) {
+      return NextResponse.json({ error: "旅程不存在" }, { status: 404 })
+    }
+
+    if (project.createdBy !== authUser.id) {
+      return NextResponse.json({ error: "只有創建者可以修改旅伴名稱" }, { status: 403 })
+    }
+
+    const member = await prisma.projectMember.findUnique({
+      where: { id: memberId },
+    })
+
+    if (!member || member.projectId !== id) {
+      return NextResponse.json({ error: "旅伴不存在" }, { status: 404 })
+    }
+
+    // Claimed members control their own profile name; only placeholders are renameable.
+    if (member.userId) {
+      return NextResponse.json({ error: "只能修改佔位旅伴的名稱" }, { status: 400 })
+    }
+
+    const updated = await prisma.projectMember.update({
+      where: { id: memberId },
+      data: { displayName: trimmedName },
+    })
+
+    return NextResponse.json(updated)
+  } catch (error) {
+    console.error("修改旅伴名稱錯誤:", error)
+    return NextResponse.json(
+      { error: "修改旅伴名稱失敗" },
+      { status: 500 }
+    )
+  }
+}
+
 // 移除旅伴（只有旅程創建者可以移除）
 export async function DELETE(
   req: NextRequest,

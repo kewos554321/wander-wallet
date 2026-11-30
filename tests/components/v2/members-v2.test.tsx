@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
+import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, screen, fireEvent, within, waitFor } from "@testing-library/react"
 import { MembersV2View } from "@/components/v2/members/members-v2-view"
 import type { MembersProject } from "@/lib/hooks/useProjectMembers"
@@ -138,25 +138,32 @@ describe("MembersV2View", () => {
   })
 })
 
+const emptyRecords = { paid: [], shared: [] }
+
+function hookState(overrides: Record<string, unknown> = {}) {
+  return {
+    project,
+    loading: false,
+    isOwner: true,
+    currentUserId: "u1",
+    removing: null,
+    refetch: vi.fn(),
+    addMember: vi.fn(),
+    renameMember: vi.fn().mockResolvedValue(null),
+    removeMember: vi.fn().mockResolvedValue(true),
+    batchRemove: vi.fn(),
+    getMemberExpenseRecords: vi.fn(() => emptyRecords),
+    ...overrides,
+  }
+}
+
 describe("MembersV2 container", () => {
   beforeEach(() => {
     mockProjectMembers.mockReset()
-    vi.stubGlobal("confirm", vi.fn(() => true))
   })
-  afterEach(() => vi.unstubAllGlobals())
 
   it("shows a back link when the project is not found", () => {
-    mockProjectMembers.mockReturnValue({
-      project: null,
-      loading: false,
-      isOwner: false,
-      currentUserId: "u1",
-      removing: null,
-      refetch: vi.fn(),
-      addMember: vi.fn(),
-      removeMember: vi.fn(),
-      batchRemove: vi.fn(),
-    })
+    mockProjectMembers.mockReturnValue(hookState({ project: null, isOwner: false }))
     render(<MembersV2 projectId="p1" />)
     expect(screen.getByText("旅伴")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "返回" })).toHaveAttribute("href", "/projects/p1")
@@ -164,90 +171,75 @@ describe("MembersV2 container", () => {
   })
 
   it("shows a back link while loading", () => {
-    mockProjectMembers.mockReturnValue({
-      project: null,
-      loading: true,
-      isOwner: false,
-      currentUserId: "u1",
-      removing: null,
-      refetch: vi.fn(),
-      addMember: vi.fn(),
-      removeMember: vi.fn(),
-      batchRemove: vi.fn(),
-    })
+    mockProjectMembers.mockReturnValue(hookState({ project: null, loading: true, isOwner: false }))
     render(<MembersV2 projectId="p1" />)
     expect(screen.getByRole("link", { name: "返回" })).toHaveAttribute("href", "/projects/p1")
     expect(screen.getByTestId("v2-members-skeleton")).toBeInTheDocument()
   })
 
   it("renders the member list", () => {
-    mockProjectMembers.mockReturnValue({
-      project,
-      loading: false,
-      isOwner: true,
-      currentUserId: "u1",
-      removing: null,
-      refetch: vi.fn(),
-      addMember: vi.fn(),
-      removeMember: vi.fn(),
-      batchRemove: vi.fn(),
-    })
+    mockProjectMembers.mockReturnValue(hookState())
     render(<MembersV2 projectId="p1" />)
     expect(screen.getByText("旅伴組成 · 3 位旅伴")).toBeInTheDocument()
   })
 
   it("opens the invite and add dialogs", () => {
-    mockProjectMembers.mockReturnValue({
-      project,
-      loading: false,
-      isOwner: true,
-      currentUserId: "u1",
-      removing: null,
-      refetch: vi.fn(),
-      addMember: vi.fn(),
-      removeMember: vi.fn(),
-      batchRemove: vi.fn(),
-    })
+    mockProjectMembers.mockReturnValue(hookState())
     render(<MembersV2 projectId="p1" />)
     fireEvent.click(screen.getByRole("button", { name: "邀請旅伴" }))
     fireEvent.click(screen.getByRole("button", { name: "手動新增旅伴" }))
     expect(screen.getByTestId("member-m1")).toBeInTheDocument()
   })
 
-  it("removes a single member after confirm", async () => {
-    const removeMember = vi.fn().mockResolvedValue(undefined)
-    mockProjectMembers.mockReturnValue({
-      project,
-      loading: false,
-      isOwner: true,
-      currentUserId: "u1",
-      removing: null,
-      refetch: vi.fn(),
-      addMember: vi.fn(),
-      removeMember,
-      batchRemove: vi.fn(),
-    })
+  it("removes a member after confirming in the sheet", async () => {
+    const removeMember = vi.fn().mockResolvedValue(true)
+    mockProjectMembers.mockReturnValue(hookState({ removeMember }))
     render(<MembersV2 projectId="p1" />)
+
     fireEvent.click(within(screen.getByTestId("member-m2")).getByRole("button", { name: "移除小美" }))
+    expect(screen.getByRole("dialog", { name: "移除旅伴" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "確定移除" }))
+
     await waitFor(() => expect(removeMember).toHaveBeenCalledWith("m2"))
   })
 
-  it("skips removal when cancelled", async () => {
-    const removeMember = vi.fn().mockResolvedValue(undefined)
-    mockProjectMembers.mockReturnValue({
-      project,
-      loading: false,
-      isOwner: true,
-      currentUserId: "u1",
-      removing: null,
-      refetch: vi.fn(),
-      addMember: vi.fn(),
-      removeMember,
-      batchRemove: vi.fn(),
-    })
-    vi.stubGlobal("confirm", vi.fn(() => false))
+  it("skips removal when the sheet is cancelled", () => {
+    const removeMember = vi.fn().mockResolvedValue(true)
+    mockProjectMembers.mockReturnValue(hookState({ removeMember }))
     render(<MembersV2 projectId="p1" />)
+
     fireEvent.click(within(screen.getByTestId("member-m2")).getByRole("button", { name: "移除小美" }))
+    fireEvent.click(screen.getByRole("button", { name: "取消" }))
+
     expect(removeMember).not.toHaveBeenCalled()
+  })
+
+  it("blocks removal and lists the records when the member has expenses", () => {
+    const records = {
+      paid: [{ id: "e1", description: "晚餐 · 拉麵", amount: 1280, currency: "JPY", expenseDate: "2026-10-08" }],
+      shared: [],
+    }
+    mockProjectMembers.mockReturnValue(hookState({ getMemberExpenseRecords: vi.fn(() => records) }))
+    render(<MembersV2 projectId="p1" />)
+
+    fireEvent.click(within(screen.getByTestId("member-m2")).getByRole("button", { name: "移除小美" }))
+    expect(screen.getByRole("dialog", { name: "無法移除旅伴" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "確定移除" })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "查看是哪幾筆支出" }))
+    expect(screen.getByText("晚餐 · 拉麵")).toBeInTheDocument()
+  })
+
+  it("renames a placeholder member", async () => {
+    const renameMember = vi.fn().mockResolvedValue(null)
+    mockProjectMembers.mockReturnValue(hookState({ renameMember }))
+    render(<MembersV2 projectId="p1" />)
+
+    fireEvent.click(within(screen.getByTestId("member-m3")).getByRole("button", { name: "改名阿凱" }))
+    expect(screen.getByRole("dialog", { name: "修改旅伴名稱" })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText("名稱"), { target: { value: "阿凱二" } })
+    fireEvent.click(screen.getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(renameMember).toHaveBeenCalledWith("m3", "阿凱二"))
   })
 })

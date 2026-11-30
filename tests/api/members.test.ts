@@ -9,6 +9,7 @@ vi.mock("@/lib/db", () => ({
       findMany: vi.fn(),
       findUnique: vi.fn(),
       create: vi.fn(),
+      update: vi.fn(),
       delete: vi.fn(),
     },
     project: {
@@ -28,7 +29,7 @@ vi.mock("@/lib/auth", () => ({
   getAuthUser: vi.fn(),
 }))
 
-import { GET, POST, DELETE } from "@/app/api/projects/[id]/members/route"
+import { GET, POST, PATCH, DELETE } from "@/app/api/projects/[id]/members/route"
 import { prisma } from "@/lib/db"
 import { getAuthUser } from "@/lib/auth"
 
@@ -259,6 +260,170 @@ describe("POST /api/projects/[id]/members", () => {
 
     expect(response.status).toBe(500)
     expect(data.error).toBe("新增旅伴失敗")
+  })
+})
+
+describe("PATCH /api/projects/[id]/members", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  const placeholderMember = {
+    id: "member-456",
+    projectId: "project-123",
+    userId: null,
+    displayName: "阿凱",
+    role: "member",
+  }
+
+  it("should return 401 if user is not authenticated", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue(null)
+
+    const req = new NextRequest("http://localhost:3000/api/projects/project-123/members", {
+      method: "PATCH",
+      body: JSON.stringify({ memberId: "member-456", name: "阿凱二" }),
+    })
+    const response = await PATCH(req, { params: createParams("project-123") })
+    const data = await response.json()
+
+    expect(response.status).toBe(401)
+    expect(data.error).toBe("未授權")
+  })
+
+  it("should return 400 if memberId is missing", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue(mockUser)
+
+    const req = new NextRequest("http://localhost:3000/api/projects/project-123/members", {
+      method: "PATCH",
+      body: JSON.stringify({ name: "阿凱二" }),
+    })
+    const response = await PATCH(req, { params: createParams("project-123") })
+    const data = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(data.error).toBe("旅伴ID必填")
+  })
+
+  it("should return 400 if the name is empty", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue(mockUser)
+
+    const req = new NextRequest("http://localhost:3000/api/projects/project-123/members", {
+      method: "PATCH",
+      body: JSON.stringify({ memberId: "member-456", name: "   " }),
+    })
+    const response = await PATCH(req, { params: createParams("project-123") })
+    const data = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(data.error).toBe("名稱不能為空")
+  })
+
+  it("should return 404 if the project does not exist", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue(mockUser)
+    vi.mocked(prisma.project.findUnique).mockResolvedValue(null)
+
+    const req = new NextRequest("http://localhost:3000/api/projects/project-123/members", {
+      method: "PATCH",
+      body: JSON.stringify({ memberId: "member-456", name: "阿凱二" }),
+    })
+    const response = await PATCH(req, { params: createParams("project-123") })
+    const data = await response.json()
+
+    expect(response.status).toBe(404)
+    expect(data.error).toBe("旅程不存在")
+  })
+
+  it("should return 403 if the user is not the project creator", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue(mockUser)
+    vi.mocked(prisma.project.findUnique).mockResolvedValue({
+      ...mockProject,
+      createdBy: "other-user",
+    } as never)
+
+    const req = new NextRequest("http://localhost:3000/api/projects/project-123/members", {
+      method: "PATCH",
+      body: JSON.stringify({ memberId: "member-456", name: "阿凱二" }),
+    })
+    const response = await PATCH(req, { params: createParams("project-123") })
+    const data = await response.json()
+
+    expect(response.status).toBe(403)
+    expect(data.error).toBe("只有創建者可以修改旅伴名稱")
+  })
+
+  it("should return 404 if the member belongs to another project", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue(mockUser)
+    vi.mocked(prisma.project.findUnique).mockResolvedValue(mockProject as never)
+    vi.mocked(prisma.projectMember.findUnique).mockResolvedValue({
+      ...placeholderMember,
+      projectId: "other-project",
+    } as never)
+
+    const req = new NextRequest("http://localhost:3000/api/projects/project-123/members", {
+      method: "PATCH",
+      body: JSON.stringify({ memberId: "member-456", name: "阿凱二" }),
+    })
+    const response = await PATCH(req, { params: createParams("project-123") })
+    const data = await response.json()
+
+    expect(response.status).toBe(404)
+    expect(data.error).toBe("旅伴不存在")
+  })
+
+  it("should refuse to rename a member who has joined", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue(mockUser)
+    vi.mocked(prisma.project.findUnique).mockResolvedValue(mockProject as never)
+    vi.mocked(prisma.projectMember.findUnique).mockResolvedValue(mockMember as never)
+
+    const req = new NextRequest("http://localhost:3000/api/projects/project-123/members", {
+      method: "PATCH",
+      body: JSON.stringify({ memberId: "member-456", name: "阿凱二" }),
+    })
+    const response = await PATCH(req, { params: createParams("project-123") })
+    const data = await response.json()
+
+    expect(response.status).toBe(400)
+    expect(data.error).toBe("只能修改佔位旅伴的名稱")
+  })
+
+  it("should rename a placeholder member", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue(mockUser)
+    vi.mocked(prisma.project.findUnique).mockResolvedValue(mockProject as never)
+    vi.mocked(prisma.projectMember.findUnique).mockResolvedValue(placeholderMember as never)
+    vi.mocked(prisma.projectMember.update).mockResolvedValue({
+      ...placeholderMember,
+      displayName: "阿凱二",
+      user: null,
+    } as never)
+
+    const req = new NextRequest("http://localhost:3000/api/projects/project-123/members", {
+      method: "PATCH",
+      body: JSON.stringify({ memberId: "member-456", name: " 阿凱二 " }),
+    })
+    const response = await PATCH(req, { params: createParams("project-123") })
+    const data = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(data.displayName).toBe("阿凱二")
+    expect(prisma.projectMember.update).toHaveBeenCalledWith({
+      where: { id: "member-456" },
+      data: { displayName: "阿凱二" },
+    })
+  })
+
+  it("should return 500 on database error", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue(mockUser)
+    vi.mocked(prisma.project.findUnique).mockRejectedValue(new Error("DB Error"))
+
+    const req = new NextRequest("http://localhost:3000/api/projects/project-123/members", {
+      method: "PATCH",
+      body: JSON.stringify({ memberId: "member-456", name: "阿凱二" }),
+    })
+    const response = await PATCH(req, { params: createParams("project-123") })
+    const data = await response.json()
+
+    expect(response.status).toBe(500)
+    expect(data.error).toBe("修改旅伴名稱失敗")
   })
 })
 
