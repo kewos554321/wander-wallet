@@ -25,5 +25,9 @@ describe("demo exception admin", () => {
     fireEvent.click(screen.getByRole("button", { name: "標記已處理" }))
 
     expect(screen.getByRole("button", { name: "取消已處理" })).toBeInTheDocument()
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole("button", { name: "取消已處理" }))
+    expect(screen.getByRole("button", { name: "標記已處理" })).toBeInTheDocument()
   })
 })

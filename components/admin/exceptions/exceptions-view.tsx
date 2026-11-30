@@ -42,6 +42,7 @@ function formatTime(value: string | null): string {
   return new Intl.DateTimeFormat("zh-TW", {
     dateStyle: "medium",
     timeStyle: "short",
+    timeZone: "Asia/Taipei",
   }).format(date)
 }
 

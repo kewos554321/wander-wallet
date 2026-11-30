@@ -1,9 +1,13 @@
-import { describe, it, expect, vi } from "vitest"
+import { describe, it, expect, vi, afterEach } from "vitest"
 import { render, screen, fireEvent } from "@testing-library/react"
 import { ExceptionsView } from "@/components/admin/exceptions/exceptions-view"
 import { EXCEPTION_FIXTURES } from "@/app/demo/admin/exceptions/fixtures"
 
 describe("ExceptionsView", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it("renders every fixture row", () => {
     render(<ExceptionsView items={EXCEPTION_FIXTURES} />)
 
@@ -44,6 +48,13 @@ describe("ExceptionsView", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "標記已處理" }))
     expect(onResolve).toHaveBeenCalledWith("ex-1", true)
+  })
+
+  it("formats timestamps in Asia/Taipei regardless of host timezone", () => {
+    vi.stubEnv("TZ", "UTC")
+    render(<ExceptionsView items={EXCEPTION_FIXTURES} />)
+
+    expect(screen.getByText(/上午10:20/)).toBeInTheDocument()
   })
 
   it("shows the empty state when filters match nothing", () => {

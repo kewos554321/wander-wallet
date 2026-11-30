@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
+  ArrowLeft,
   BarChart3,
   Bug,
   LayoutDashboard,
@@ -20,6 +21,7 @@ interface AdminNavItem {
   label: string
   href: string
   icon: LucideIcon
+  exact?: boolean
 }
 
 interface AdminShellProps {
@@ -37,6 +39,7 @@ export function AdminShell({ children, demo = false }: AdminShellProps) {
     ...(demo ? [{ label: "例外紀錄", href: "/demo/admin/exceptions", icon: Bug }] : []),
     { label: "數據分析", href: "/admin/analytics", icon: BarChart3 },
     { label: "設定", href: "/admin/settings", icon: Settings },
+    ...(demo ? [{ label: "回 Demo 目錄", href: "/demo", icon: ArrowLeft, exact: true }] : []),
   ]
 
   return (
@@ -91,7 +94,7 @@ export function AdminShell({ children, demo = false }: AdminShellProps) {
           {navItems.map((item) => {
             const isActive =
               pathname === item.href ||
-              (item.href !== "/admin" && pathname.startsWith(`${item.href}/`))
+              (!item.exact && item.href !== "/admin" && pathname.startsWith(`${item.href}/`))
 
             return (
               <Link

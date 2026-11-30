@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 vi.mock("next/navigation", () => ({ usePathname: vi.fn() }))
 
 import { AdminShell } from "@/components/admin/admin-shell"
+import DemoAdminLayout from "@/app/demo/admin/layout"
 
 describe("AdminShell", () => {
   beforeEach(() => {
@@ -46,5 +47,37 @@ describe("AdminShell", () => {
     )
 
     expect(screen.getByRole("link", { name: /廣告管理/ })).toHaveAttribute("aria-current", "page")
+  })
+
+  it("marks the demo exception route active", () => {
+    vi.mocked(usePathname).mockReturnValue("/demo/admin/exceptions")
+
+    render(
+      <AdminShell demo>
+        <p>content</p>
+      </AdminShell>
+    )
+
+    expect(screen.getByRole("link", { name: /例外紀錄/ })).toHaveAttribute("aria-current", "page")
+  })
+
+  it("offers a way back to the demo index", () => {
+    render(
+      <AdminShell demo>
+        <p>content</p>
+      </AdminShell>
+    )
+
+    expect(screen.getByRole("link", { name: /回 Demo 目錄/ })).toHaveAttribute("href", "/demo")
+  })
+
+  it("renders the demo admin inside a v1 token island", () => {
+    const { container } = render(
+      <DemoAdminLayout>
+        <p>content</p>
+      </DemoAdminLayout>
+    )
+
+    expect(container.querySelector('[data-ui="v1"]')).toBeInTheDocument()
   })
 })
