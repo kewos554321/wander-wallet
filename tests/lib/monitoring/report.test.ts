@@ -98,6 +98,14 @@ describe("reportException", () => {
     )
   })
 
+  it("does not write while running tests", async () => {
+    vi.stubEnv("VERCEL_ENV", "")
+
+    await reportException(new Error("test"), { source: "server" })
+
+    expect(prisma.exceptionLog.upsert).not.toHaveBeenCalled()
+  })
+
   it("does not alert for warnings or development", async () => {
     await reportException(new Error("warn"), {
       source: "server",

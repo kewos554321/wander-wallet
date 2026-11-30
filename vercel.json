@@ -4,5 +4,11 @@
     "app/api/upload/direct/route.ts": {
       "maxDuration": 30
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/cleanup-exceptions",
+      "schedule": "0 3 * * *"
+    }
+  ]
 }

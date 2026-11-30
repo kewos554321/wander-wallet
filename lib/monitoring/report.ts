@@ -50,6 +50,8 @@ export async function reportException(
 ): Promise<void> {
   try {
     const environment = input.environment ?? getEnvironment()
+    if (process.env.NODE_ENV === "test" && environment === "test") return
+
     const parts = toErrorParts(error)
     const sanitized = sanitizeException(parts)
     const route = input.route ?? null
