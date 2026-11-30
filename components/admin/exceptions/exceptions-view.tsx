@@ -136,7 +136,9 @@ export function ExceptionsView({
         </Card>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
-          <div className="space-y-2">
+          {/* min-w-0 on both grid children keeps long stack/route text from
+              expanding the grid track past the phone viewport. */}
+          <div className="min-w-0 space-y-2">
             {filteredItems.map((item) => {
               const selected = item.id === selectedId
               return (
@@ -197,9 +199,9 @@ export function ExceptionsView({
             })}
           </div>
 
-          <div className="lg:sticky lg:top-4 lg:self-start">
+          <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
             {selectedItem ? (
-              <Card data-testid="exception-detail">
+              <Card data-testid="exception-detail" className="min-w-0 overflow-hidden">
                 <CardContent className="space-y-4 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -263,7 +265,7 @@ export function ExceptionsView({
                       <h3 className="mb-1 text-xs font-semibold text-muted-foreground">Stack</h3>
                       <pre
                         data-testid="exception-stack"
-                        className="max-h-64 overflow-auto rounded-lg bg-slate-950 p-3 text-[11px] leading-relaxed text-slate-100"
+                        className="max-h-64 max-w-full overflow-auto rounded-lg bg-slate-950 p-3 text-[11px] leading-relaxed text-slate-100"
                       >
                         {selectedItem.stack}
                       </pre>
@@ -275,7 +277,7 @@ export function ExceptionsView({
                       <h3 className="mb-1 text-xs font-semibold text-muted-foreground">Context</h3>
                       <pre
                         data-testid="exception-context"
-                        className="max-h-48 overflow-auto rounded-lg bg-slate-100 p-3 text-[11px] leading-relaxed dark:bg-slate-800"
+                        className="max-h-48 max-w-full overflow-auto rounded-lg bg-slate-100 p-3 text-[11px] leading-relaxed dark:bg-slate-800"
                       >
                         {JSON.stringify(selectedItem.context, null, 2)}
                       </pre>
