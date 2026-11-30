@@ -78,6 +78,20 @@ describe("GET /api/projects", () => {
     expect(data[0].expenses).toBeUndefined() // expenses 被移除
   })
 
+  it("should order projects by creation time descending", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue(mockUser)
+    vi.mocked(prisma.project.findMany).mockResolvedValue([mockProject] as never)
+
+    const req = new NextRequest("http://localhost:3000/api/projects")
+    await GET(req)
+
+    expect(prisma.project.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: { createdAt: "desc" },
+      })
+    )
+  })
+
   it("should return empty array when user has no projects", async () => {
     vi.mocked(getAuthUser).mockResolvedValue(mockUser)
     vi.mocked(prisma.project.findMany).mockResolvedValue([])

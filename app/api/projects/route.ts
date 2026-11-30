@@ -216,7 +216,7 @@ export async function GET(req: NextRequest) {
         },
       },
       orderBy: {
-        updatedAt: "desc",
+        createdAt: "desc",
       },
     })
 
