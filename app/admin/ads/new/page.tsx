@@ -20,6 +20,7 @@ import { ArrowLeft, Upload, X, Loader2, Crop } from "lucide-react"
 import Link from "next/link"
 import type { AdPlacementType, AdType, AdStatus } from "@/types/ads"
 import { ImageCropper } from "@/components/ui/image-cropper"
+import { uploadAdImage } from "@/lib/ads/upload-image"
 
 const adTypes: { value: AdType; label: string }[] = [
   { value: "banner", label: "橫幅廣告" },
@@ -92,20 +93,8 @@ export default function NewAdPage() {
       const response = await fetch(croppedImageBase64)
       const blob = await response.blob()
 
-      const uploadFormData = new FormData()
-      uploadFormData.append("file", blob, "cropped-image.jpg")
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: uploadFormData,
-      })
-
-      if (res.ok) {
-        const { url } = await res.json()
-        updateField("imageUrl", url)
-      } else {
-        alert("圖片上傳失敗")
-      }
+      const { url } = await uploadAdImage(blob, "cropped-image.jpg")
+      updateField("imageUrl", url)
     } catch (error) {
       console.error("上傳錯誤:", error)
       alert("圖片上傳失敗")
