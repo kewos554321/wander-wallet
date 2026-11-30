@@ -44,6 +44,13 @@ const GROUPS: { title: string; note: string; items: { href: string; label: strin
       { href: "/demo/login", label: "登入", desc: "LINE 登入畫面" },
     ],
   },
+  {
+    title: "後台",
+    note: "管理與監控",
+    items: [
+      { href: "/demo/admin/exceptions", label: "例外紀錄", desc: "與廣告管理同一後台；假資料預覽" },
+    ],
+  },
 ]
 
 export default function DemoIndexPage() {
