@@ -52,10 +52,12 @@ describe("MembersV2View rename", () => {
     expect(screen.queryByRole("button", { name: "改名小美" })).not.toBeInTheDocument()
   })
 
-  it("hides rename for non-owners and when no handler is wired", () => {
+  it("shows rename to any member of the trip", () => {
     renderView({ isOwner: false, currentUserId: "u2", onRename: vi.fn() })
-    expect(screen.queryByRole("button", { name: /^改名/ })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "改名阿凱" })).toBeInTheDocument()
+  })
 
+  it("hides rename when no handler is wired", () => {
     renderView()
     expect(screen.queryByRole("button", { name: /^改名/ })).not.toBeInTheDocument()
   })
@@ -161,6 +163,29 @@ describe("RemoveMemberSheet", () => {
     expect(screen.getByText("藥妝採買")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /^調整/ })).not.toBeInTheDocument()
     expect(screen.queryAllByRole("link")).toHaveLength(0)
+  })
+
+  it("explains that only the creator can remove a member", () => {
+    const onConfirm = vi.fn()
+    const onOpenChange = vi.fn()
+    render(
+      <RemoveMemberSheet
+        open
+        member={member}
+        canRemove={false}
+        records={emptyRecords}
+        onOpenChange={onOpenChange}
+        onConfirm={onConfirm}
+      />
+    )
+
+    expect(screen.getByRole("dialog", { name: "無法移除旅伴" })).toBeInTheDocument()
+    expect(screen.getByText("只有建立者可以刪除旅伴")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "確定移除" })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "知道了" }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(onConfirm).not.toHaveBeenCalled()
   })
 
   it("confirms removal when the member has no expense records", () => {

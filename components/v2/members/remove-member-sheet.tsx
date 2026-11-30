@@ -11,6 +11,8 @@ export type { MemberExpenseRecord, MemberExpenseRecords } from "@/lib/member-exp
 interface RemoveMemberSheetProps {
   open: boolean
   member: { id: string; displayName: string } | null
+  /** Removal is creator-only; non-creators still see the sheet with an explanation. */
+  canRemove?: boolean
   records: MemberExpenseRecords
   onOpenChange: (open: boolean) => void
   onConfirm: (memberId: string) => void
@@ -36,6 +38,7 @@ export function RemoveMemberSheet(props: RemoveMemberSheetProps) {
 function RemoveMemberSheetContent({
   open,
   member,
+  canRemove = true,
   records,
   onOpenChange,
   onConfirm,
@@ -44,7 +47,9 @@ function RemoveMemberSheetContent({
 
   const paid = records.paid ?? []
   const shared = records.shared ?? []
+  const permissionDenied = !canRemove
   const blocked = paid.length > 0 || shared.length > 0
+  const cannotRemove = permissionDenied || blocked
 
   const parts: string[] = []
   if (paid.length > 0) parts.push(`${paid.length} 筆付款`)
@@ -66,16 +71,22 @@ function RemoveMemberSheetContent({
   }
 
   return (
-    <Sheet open={open} onClose={() => onOpenChange(false)} label={blocked ? "無法移除旅伴" : "移除旅伴"}>
+    <Sheet open={open} onClose={() => onOpenChange(false)} label={cannotRemove ? "無法移除旅伴" : "移除旅伴"}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="m-0 font-v2-serif text-[19px] font-bold leading-7 text-v2-ink">
-            {blocked ? "無法移除旅伴" : `移除「${member.displayName}」？`}
+            {permissionDenied
+              ? "只有建立者可以刪除旅伴"
+              : blocked
+                ? "無法移除旅伴"
+                : `移除「${member.displayName}」？`}
           </h2>
           <p className="m-0 mt-1 text-[12.5px] leading-5 text-v2-ink-muted">
-            {blocked
-              ? "這位旅伴還有支出紀錄，移除會影響帳務與結算。"
-              : "移除後，這位旅伴會從名單消失，此操作無法復原。"}
+            {permissionDenied
+              ? "請聯絡旅程建立者協助移除這位旅伴。"
+              : blocked
+                ? "這位旅伴還有支出紀錄，移除會影響帳務與結算。"
+                : "移除後，這位旅伴會從名單消失，此操作無法復原。"}
           </p>
         </div>
         <button
@@ -88,7 +99,24 @@ function RemoveMemberSheetContent({
         </button>
       </div>
 
-      {blocked ? (
+      {permissionDenied ? (
+        <>
+          <div className="mt-4 flex gap-3 rounded-v2-sm border border-v2-line bg-v2-sand/60 p-3">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-v2-danger" strokeWidth={1.9} aria-hidden="true" />
+            <p className="m-0 text-[12.5px] leading-5 text-v2-ink">
+              「{member.displayName}」目前無法由你移除，只有旅程建立者可以操作。
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="mt-4 flex h-12 w-full items-center justify-center rounded-v2-sm bg-v2-lake text-[14px] font-bold text-v2-on-lake transition-transform duration-150 ease-out hover:shadow-v2-lake-md active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v2-lake motion-reduce:transition-none"
+          >
+            知道了
+          </button>
+        </>
+      ) : blocked ? (
         <>
           <div className="mt-4 flex gap-3 rounded-v2-sm border border-v2-line bg-v2-sand/60 p-3">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-v2-danger" strokeWidth={1.9} aria-hidden="true" />

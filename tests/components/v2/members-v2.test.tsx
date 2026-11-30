@@ -104,9 +104,11 @@ describe("MembersV2View", () => {
     expect(props.onRemove).toHaveBeenCalledWith("m2")
   })
 
-  it("hides remove for non-owners", () => {
+  it("shows remove for non-owners on everyone but themselves", () => {
     renderView({ isOwner: false, currentUserId: "u2" })
-    expect(screen.queryAllByRole("button", { name: /^移除/ })).toHaveLength(0)
+    expect(within(screen.getByTestId("member-m1")).getByRole("button", { name: "移除Emma" })).toBeInTheDocument()
+    expect(within(screen.getByTestId("member-m3")).getByRole("button", { name: "移除阿凱" })).toBeInTheDocument()
+    expect(within(screen.getByTestId("member-m2")).queryByRole("button", { name: /^移除/ })).not.toBeInTheDocument()
   })
 
   it("wires invite and add", () => {
@@ -211,6 +213,18 @@ describe("MembersV2 container", () => {
     fireEvent.click(within(screen.getByTestId("member-m2")).getByRole("button", { name: "移除小美" }))
     fireEvent.click(screen.getByRole("button", { name: "取消" }))
 
+    expect(removeMember).not.toHaveBeenCalled()
+  })
+
+  it("tells non-owners that only the creator can remove a member", () => {
+    const removeMember = vi.fn().mockResolvedValue(true)
+    mockProjectMembers.mockReturnValue(hookState({ isOwner: false, currentUserId: "u2", removeMember }))
+    render(<MembersV2 projectId="p1" />)
+
+    fireEvent.click(within(screen.getByTestId("member-m3")).getByRole("button", { name: "移除阿凱" }))
+    expect(screen.getByRole("dialog", { name: "無法移除旅伴" })).toBeInTheDocument()
+    expect(screen.getByText("只有建立者可以刪除旅伴")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "確定移除" })).not.toBeInTheDocument()
     expect(removeMember).not.toHaveBeenCalled()
   })
 

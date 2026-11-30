@@ -57,7 +57,9 @@ export function MembersV2View(props: MembersV2ViewProps) {
           const isMe = member.user?.id === props.currentUserId
           const isCreator = member.role === "owner"
           const isPlaceholder = !member.userId
-          const canManage = props.isOwner && !isMe
+          // Everyone who can see the trip can manage companions; the API still
+          // restricts removal to the creator, and the sheet explains that.
+          const canManage = !isMe
           return (
             <div
               key={member.id}
@@ -100,6 +102,7 @@ export function MembersV2View(props: MembersV2ViewProps) {
                   <button
                     type="button"
                     aria-label={`移除${member.displayName}`}
+                    title={props.isOwner ? "移除" : "移除（需建立者權限）"}
                     disabled={props.removing === member.id}
                     onClick={() => props.onRemove(member.id)}
                     className="flex h-8 w-8 items-center justify-center rounded-v2-sm text-v2-danger disabled:opacity-40"

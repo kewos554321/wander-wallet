@@ -54,10 +54,27 @@ describe("useProjectMembers", () => {
   })
 
   it("is not owner for other users", async () => {
-    mockAuthFetch.mockResolvedValueOnce(ok({ ...project, createdBy: "u9", creator: { id: "u9", name: null, email: "x" } }))
+    mockAuthFetch.mockResolvedValueOnce(
+      ok({
+        ...project,
+        createdBy: "u9",
+        creator: { id: "u9", name: null, email: "x" },
+        members: [
+          { id: "m1", userId: "u9", role: "owner", displayName: "Other", claimedAt: null, user: { id: "u9", name: "Other", email: "x", image: null } },
+          project.members[1],
+        ],
+      })
+    )
     const { result } = renderHook(() => useProjectMembers("p1"))
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.isOwner).toBe(false)
+  })
+
+  it("treats an owner-role member as owner when createdBy is stale", async () => {
+    mockAuthFetch.mockResolvedValueOnce(ok({ ...project, createdBy: "u9", creator: { id: "u9", name: null, email: "x" } }))
+    const { result } = renderHook(() => useProjectMembers("p1"))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.isOwner).toBe(true)
   })
 
   it("redirects when loading fails", async () => {

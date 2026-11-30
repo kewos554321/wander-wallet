@@ -327,6 +327,7 @@ describe("DELETE /api/projects/[id]/members", () => {
       id: "project-123",
       createdBy: "other-user",
     } as never)
+    vi.mocked(prisma.projectMember.findFirst).mockResolvedValue(null)
 
     const req = new NextRequest("http://localhost:3000/api/projects/project-123/members", {
       method: "DELETE",

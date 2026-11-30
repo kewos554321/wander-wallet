@@ -333,12 +333,10 @@ describe("PATCH /api/projects/[id]/members", () => {
     expect(data.error).toBe("旅程不存在")
   })
 
-  it("should return 403 if the user is not the project creator", async () => {
+  it("should return 403 if the user is not a project member", async () => {
     vi.mocked(getAuthUser).mockResolvedValue(mockUser)
-    vi.mocked(prisma.project.findUnique).mockResolvedValue({
-      ...mockProject,
-      createdBy: "other-user",
-    } as never)
+    vi.mocked(prisma.project.findUnique).mockResolvedValue(mockProject as never)
+    vi.mocked(prisma.projectMember.findFirst).mockResolvedValue(null)
 
     const req = new NextRequest("http://localhost:3000/api/projects/project-123/members", {
       method: "PATCH",
@@ -348,12 +346,41 @@ describe("PATCH /api/projects/[id]/members", () => {
     const data = await response.json()
 
     expect(response.status).toBe(403)
-    expect(data.error).toBe("只有創建者可以修改旅伴名稱")
+    expect(data.error).toBe("無權限訪問此旅程")
+  })
+
+  it("should let a non-owner member rename a placeholder", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue(mockUser)
+    vi.mocked(prisma.project.findUnique).mockResolvedValue({
+      ...mockProject,
+      createdBy: "other-user",
+    } as never)
+    vi.mocked(prisma.projectMember.findFirst).mockResolvedValue({
+      ...mockMembership,
+      role: "member",
+    } as never)
+    vi.mocked(prisma.projectMember.findUnique).mockResolvedValue(placeholderMember as never)
+    vi.mocked(prisma.projectMember.update).mockResolvedValue({
+      ...placeholderMember,
+      displayName: "阿凱二",
+      user: null,
+    } as never)
+
+    const req = new NextRequest("http://localhost:3000/api/projects/project-123/members", {
+      method: "PATCH",
+      body: JSON.stringify({ memberId: "member-456", name: "阿凱二" }),
+    })
+    const response = await PATCH(req, { params: createParams("project-123") })
+    const data = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(data.displayName).toBe("阿凱二")
   })
 
   it("should return 404 if the member belongs to another project", async () => {
     vi.mocked(getAuthUser).mockResolvedValue(mockUser)
     vi.mocked(prisma.project.findUnique).mockResolvedValue(mockProject as never)
+    vi.mocked(prisma.projectMember.findFirst).mockResolvedValue(mockMembership as never)
     vi.mocked(prisma.projectMember.findUnique).mockResolvedValue({
       ...placeholderMember,
       projectId: "other-project",
@@ -373,6 +400,7 @@ describe("PATCH /api/projects/[id]/members", () => {
   it("should refuse to rename a member who has joined", async () => {
     vi.mocked(getAuthUser).mockResolvedValue(mockUser)
     vi.mocked(prisma.project.findUnique).mockResolvedValue(mockProject as never)
+    vi.mocked(prisma.projectMember.findFirst).mockResolvedValue(mockMembership as never)
     vi.mocked(prisma.projectMember.findUnique).mockResolvedValue(mockMember as never)
 
     const req = new NextRequest("http://localhost:3000/api/projects/project-123/members", {
@@ -389,6 +417,7 @@ describe("PATCH /api/projects/[id]/members", () => {
   it("should rename a placeholder member", async () => {
     vi.mocked(getAuthUser).mockResolvedValue(mockUser)
     vi.mocked(prisma.project.findUnique).mockResolvedValue(mockProject as never)
+    vi.mocked(prisma.projectMember.findFirst).mockResolvedValue(mockMembership as never)
     vi.mocked(prisma.projectMember.findUnique).mockResolvedValue(placeholderMember as never)
     vi.mocked(prisma.projectMember.update).mockResolvedValue({
       ...placeholderMember,
@@ -490,6 +519,7 @@ describe("DELETE /api/projects/[id]/members", () => {
       ...mockProject,
       createdBy: "other-user",
     } as never)
+    vi.mocked(prisma.projectMember.findFirst).mockResolvedValue(null)
 
     const req = new NextRequest(
       "http://localhost:3000/api/projects/project-123/members",
@@ -503,6 +533,35 @@ describe("DELETE /api/projects/[id]/members", () => {
 
     expect(response.status).toBe(403)
     expect(data.error).toBe("只有創建者可以移除旅伴")
+  })
+
+  it("should let an owner-role member remove when createdBy is stale", async () => {
+    vi.mocked(getAuthUser).mockResolvedValue(mockUser)
+    vi.mocked(prisma.project.findUnique).mockResolvedValue({
+      ...mockProject,
+      createdBy: "other-user",
+    } as never)
+    vi.mocked(prisma.projectMember.findFirst).mockResolvedValue(mockMembership as never)
+    vi.mocked(prisma.projectMember.findUnique).mockResolvedValue(mockMember as never)
+    vi.mocked(prisma.expensePayer.count).mockResolvedValue(0)
+    vi.mocked(prisma.expenseParticipant.count).mockResolvedValue(0)
+    vi.mocked(prisma.projectMember.delete).mockResolvedValue(mockMember as never)
+
+    const req = new NextRequest(
+      "http://localhost:3000/api/projects/project-123/members",
+      {
+        method: "DELETE",
+        body: JSON.stringify({ memberId: "member-456" }),
+      }
+    )
+    const response = await DELETE(req, { params: createParams("project-123") })
+    const data = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(data.message).toBe("旅伴已移除")
+    expect(prisma.projectMember.findFirst).toHaveBeenCalledWith({
+      where: { projectId: "project-123", userId: "user-123", role: "owner" },
+    })
   })
 
   it("should return 404 if member does not exist", async () => {

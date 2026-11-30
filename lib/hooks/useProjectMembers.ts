@@ -164,7 +164,12 @@ export function useProjectMembers(projectId: string) {
     [deleteRequest, refetch]
   )
 
-  const isOwner = !!project && (project.createdBy === user?.id || project.creator?.id === user?.id)
+  const isOwner =
+    !!project &&
+    (project.createdBy === user?.id ||
+      project.creator?.id === user?.id ||
+      // Legacy rows can lose the createdBy link; the owner-role member is authoritative.
+      project.members.some((member) => member.userId === user?.id && member.role === "owner"))
 
   return {
     project,

@@ -161,8 +161,16 @@ export async function PATCH(
       return NextResponse.json({ error: "旅程不存在" }, { status: 404 })
     }
 
-    if (project.createdBy !== authUser.id) {
-      return NextResponse.json({ error: "只有創建者可以修改旅伴名稱" }, { status: 403 })
+    // Any member of the trip may rename a placeholder companion.
+    const membership = await prisma.projectMember.findFirst({
+      where: {
+        projectId: id,
+        userId: authUser.id,
+      },
+    })
+
+    if (!membership) {
+      return NextResponse.json({ error: "無權限訪問此旅程" }, { status: 403 })
     }
 
     const member = await prisma.projectMember.findUnique({
@@ -222,9 +230,19 @@ export async function DELETE(
       return NextResponse.json({ error: "旅程不存在" }, { status: 404 })
     }
 
-    // 只有創建者可以移除旅伴
+    // 只有建立者可以移除旅伴；舊資料以 owner 角色成員作為備援。
     if (project.createdBy !== authUser.id) {
-      return NextResponse.json({ error: "只有創建者可以移除旅伴" }, { status: 403 })
+      const ownerMembership = await prisma.projectMember.findFirst({
+        where: {
+          projectId: id,
+          userId: authUser.id,
+          role: "owner",
+        },
+      })
+
+      if (!ownerMembership) {
+        return NextResponse.json({ error: "只有創建者可以移除旅伴" }, { status: 403 })
+      }
     }
 
     // 取得旅伴資料

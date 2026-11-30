@@ -71,6 +71,7 @@ export function MembersV2({ projectId }: { projectId: string }) {
         <RemoveMemberSheet
           open={!!removeTarget}
           member={removeTarget}
+          canRemove={m.isOwner}
           records={removeTarget ? m.getMemberExpenseRecords(removeTarget.id) : NO_RECORDS}
           onOpenChange={(open) => {
             if (!open) setRemoveTarget(null)
