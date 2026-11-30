@@ -6,7 +6,8 @@ vi.mock("next/font/google", () => ({
   Noto_Serif_TC: () => ({ variable: "font-var-serif" }),
   Noto_Sans_TC: () => ({ variable: "font-var-sans" }),
 }))
-vi.mock("@/components/auth/liff-provider", () => ({ useAuthFetch: () => vi.fn() }))
+const authFetch = vi.hoisted(() => vi.fn())
+vi.mock("@/components/auth/liff-provider", () => ({ useAuthFetch: () => authFetch }))
 vi.mock("@/lib/quick-expense/speech-input", () => ({ useSpeechInput: () => ({ supported: false, recording: false, transcribing: false, error: null, toggle: vi.fn() }) }))
 const parseText = vi.fn()
 const parseReceipt = vi.fn()
@@ -73,7 +74,7 @@ const originalRevokeObjectURL = globalThis.URL.revokeObjectURL
 let backMock: MockInstance
 
 beforeEach(() => {
-  parseText.mockReset(); parseReceipt.mockReset(); save.mockReset()
+  parseText.mockReset(); parseReceipt.mockReset(); save.mockReset(); authFetch.mockReset()
   cc.exchangeRates = null; cc.refetch.mockReset()
   getCurrentLocation.mockReset()
   getCurrentLocation.mockResolvedValue(null)
@@ -125,6 +126,30 @@ describe("QuickExpenseV2", () => {
     await waitFor(() => expect(save).toHaveBeenCalled())
     const saved = save.mock.calls[0][0] as { id: string; amount: string; description: string }[]
     expect(saved[0]).toMatchObject({ id: "1", amount: "250", description: "晚餐" })
+  })
+
+  it("fills a missing AI category from the description classifier", async () => {
+    parseText.mockResolvedValue([{ ...parsed("1"), category: "" }])
+    authFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: { category: "transport", confidence: 0.9 } }),
+    })
+    setup()
+    typeAndParse()
+    await screen.findByText("1 / 1")
+
+    fireEvent.change(screen.getByLabelText(/描述/), { target: { value: "計程車" } })
+    fireEvent.blur(screen.getByLabelText(/描述/))
+
+    await waitFor(() =>
+      expect(authFetch).toHaveBeenCalledWith(
+        "/api/expenses/categorize",
+        expect.objectContaining({ method: "POST" }),
+      ),
+    )
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /類別 · 日期/ })).toHaveTextContent("交通"),
+    )
   })
 
   it("keeps the text and shows the error when parsing fails or returns nothing", async () => {

@@ -28,7 +28,6 @@ export function CurrencyToggle({
             key={code}
             type="button"
             aria-pressed={active}
-            aria-label={`顯示 ${code}`}
             onClick={() => onChange(code)}
             className={`flex h-full items-center rounded-full px-2 leading-none ${active ? "bg-v2-lake text-v2-on-lake" : "text-v2-lake"}`}
           >

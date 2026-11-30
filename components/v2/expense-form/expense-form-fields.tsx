@@ -13,7 +13,7 @@
 import { useState } from "react"
 import { format } from "date-fns"
 import { zhTW } from "date-fns/locale"
-import { CalendarIcon, Camera, Check, ChevronDown, Image as ImageIcon, Paperclip, Tag } from "lucide-react"
+import { CalendarIcon, Camera, ChevronDown, Image as ImageIcon, Paperclip, Tag } from "lucide-react"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { AmountCard } from "@/components/v2/expense-form/amount-card"
@@ -24,13 +24,14 @@ import {
   type CategorizeDescription,
 } from "@/components/v2/expense-form/use-category-classifier"
 import { LocationPickerV2 } from "@/components/v2/expense-form/location-picker-v2"
+import { NotifyLineToggle } from "@/components/v2/expense-form/notify-line-toggle"
 import { RateSheet } from "@/components/v2/expense-form/rate-sheet"
 import { useImageSource } from "@/components/v2/expense-form/use-image-source"
 import { SECTION_CARD, SECTION_TITLE } from "@/components/v2/expense-form/section-card"
 import { SplitPanel } from "@/components/v2/expense-form/split-panel"
 import { amountLimitNote, normalizeAmountForCurrency, sanitizeAmountInput } from "@/components/v2/expense-form/split-guardrails"
 import { rateChip } from "@/components/v2/currency/format"
-import { getCategoryLabel } from "@/lib/constants/expenses"
+import { DESCRIPTION_REQUIRED_DETAIL, getCategoryLabel } from "@/lib/constants/expenses"
 import type { Draft, DraftMember } from "@/lib/expense-draft"
 import type { RecentRate } from "@/lib/recent-rates"
 
@@ -200,13 +201,13 @@ export function ExpenseFormFields({
         />
         {descMissing && descTouched && (
           <p role="alert" className="mt-1.5 text-[11px] font-semibold text-v2-danger">
-            請填寫描述，讓大家知道這筆是什麼
+            {DESCRIPTION_REQUIRED_DETAIL}
           </p>
         )}
       </div>
 
-      {/* 快速記帳卡片空間有限，類別維持直接顯示；完整表單則收進「選填」區塊。 */}
-      {mode === "quick" && <CategoryPicker value={state.category} onChange={actions.setCategory} />}
+      {/* Both forms keep the category in the optional section: the summary row
+          still shows it, so users can verify the AI result without extra taps. */}
 
       {/* 分帳 — 專屬元件，直接內嵌。原/結算顯示只由底部那顆切換驅動 */}
       <SplitPanel members={members} draft={draft} displayCurrency={displayCurrency} variant={variant} />
@@ -244,31 +245,29 @@ export function ExpenseFormFields({
 
         {optionalOpen && (
           <div className="mt-3 border-t border-v2-line-soft">
-            {mode !== "quick" && (
-              <div className="border-b border-v2-line-soft">
-                <button
-                  type="button"
-                  onClick={() => setCategoryOpen((v) => !v)}
-                  aria-expanded={categoryOpen}
-                  className="flex min-h-[56px] w-full items-center gap-3 px-1 text-left transition-colors hover:bg-v2-lake-tint/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v2-lake"
-                >
-                  <Tag className="h-[18px] w-[18px] shrink-0 text-v2-lake" aria-hidden="true" />
-                  <span className="shrink-0 text-[13px] font-semibold text-v2-ink">類別</span>
-                  <span className="min-w-0 flex-1 truncate text-right text-[13px] text-v2-ink-muted">
-                    {categoryLabel || "未選擇"}
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-v2-ink-muted transition-transform ${categoryOpen ? "rotate-180" : ""}`}
-                    aria-hidden="true"
-                  />
-                </button>
-                {categoryOpen && (
-                  <div className="px-1 pb-3">
-                    <CategoryPicker variant="plain" value={state.category} onChange={actions.setCategory} />
-                  </div>
-                )}
-              </div>
-            )}
+            <div className="border-b border-v2-line-soft">
+              <button
+                type="button"
+                onClick={() => setCategoryOpen((v) => !v)}
+                aria-expanded={categoryOpen}
+                className="flex min-h-[56px] w-full items-center gap-3 px-1 text-left transition-colors hover:bg-v2-lake-tint/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v2-lake"
+              >
+                <Tag className="h-[18px] w-[18px] shrink-0 text-v2-lake" aria-hidden="true" />
+                <span className="shrink-0 text-[13px] font-semibold text-v2-ink">類別</span>
+                <span className="min-w-0 flex-1 truncate text-right text-[13px] text-v2-ink-muted">
+                  {categoryLabel || "未選擇"}
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-v2-ink-muted transition-transform ${categoryOpen ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+              {categoryOpen && (
+                <div className="px-1 pb-3">
+                  <CategoryPicker variant="plain" value={state.category} onChange={actions.setCategory} />
+                </div>
+              )}
+            </div>
 
             <div className="border-b border-v2-line-soft">
               <Popover>
@@ -351,24 +350,12 @@ export function ExpenseFormFields({
       </div>
 
       {showNotifyLine && (
-        <label className="mx-4 mb-4 flex items-center gap-[10px] rounded-v2-md border border-v2-line bg-v2-surface px-[14px] py-3">
-          <input
-            type="checkbox"
-            checked={state.notifyLine}
-            onChange={(e) => actions.setNotifyLine(e.target.checked)}
-            className="peer sr-only"
-          />
-          <span
-            aria-hidden="true"
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-v2-check bg-v2-surface text-transparent peer-checked:border-v2-lake peer-checked:bg-v2-lake peer-checked:text-v2-on-lake"
-          >
-            <Check className="h-3 w-3" />
-          </span>
-          <span>
-            <span className="block text-xs font-bold">通知 LINE 群組</span>
-            <span className="mt-px block text-xs text-v2-ink-muted">{lineLabel}</span>
-          </span>
-        </label>
+        <NotifyLineToggle
+          checked={state.notifyLine}
+          onChange={actions.setNotifyLine}
+          description={lineLabel}
+          className="mx-4 mb-4"
+        />
       )}
     </>
   )

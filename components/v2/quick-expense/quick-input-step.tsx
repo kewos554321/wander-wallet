@@ -1,6 +1,7 @@
 "use client"
 
 import { Camera, Image as ImageIcon, Loader2, Mic, SendHorizontal, Square, X } from "lucide-react"
+import { FlowHeader } from "@/components/v2/layout/flow-header"
 import { useSpeechInput } from "@/lib/quick-expense/speech-input"
 import { SECTION_CARD } from "@/components/v2/expense-form/section-card"
 
@@ -44,13 +45,19 @@ export function QuickInputStep({ text, onTextChange, onParse, onCamera, onGaller
 
   return (
     <div className="flex min-h-full flex-col">
-      <div className="flex items-center justify-between border-b border-v2-line px-4 py-4">
-        <button type="button" aria-label="關閉" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-full bg-v2-sand">
-          <X className="h-4 w-4" />
-        </button>
-        <h1 className="m-0 font-v2-serif text-[17px] font-semibold">AI 快速記帳</h1>
-        <span className="h-8 w-8" aria-hidden="true" />
-      </div>
+      <FlowHeader
+        title="AI 快速記帳"
+        leading={
+          <button
+            type="button"
+            aria-label="關閉"
+            onClick={onClose}
+            className="relative flex h-[34px] w-[34px] items-center justify-center rounded-full border border-v2-line bg-v2-surface text-v2-ink after:absolute after:-inset-[5px] after:content-[''] transition-transform duration-150 ease-out active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v2-lake motion-reduce:transition-none"
+          >
+            <X className="h-[18px] w-[18px]" strokeWidth={2} />
+          </button>
+        }
+      />
 
       {/* 語音/文字與圖片解析只能擇一，用兩段式切換讓模式一開始就看得見 */}
       <div className="mx-4 mt-5 grid grid-cols-2 gap-1 rounded-v2-md border border-v2-line bg-v2-surface p-1">

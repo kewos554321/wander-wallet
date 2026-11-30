@@ -120,3 +120,8 @@ export function getCategoryLabel(value: string): string {
 export function getCategoryColor(value: string): string {
   return CATEGORY_COLORS[value as ExpenseCategory] || CATEGORY_COLORS.other
 }
+
+// Shared validation copy. The inline field hint explains why; the footer
+// summary stays short so it fits both the single-expense and AI batch footers.
+export const DESCRIPTION_REQUIRED = "請填寫描述"
+export const DESCRIPTION_REQUIRED_DETAIL = "請填寫描述，讓大家知道這筆是什麼"

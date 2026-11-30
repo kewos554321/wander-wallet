@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest"
-import { render, screen, fireEvent, within } from "@testing-library/react"
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react"
 
 vi.mock("@/components/auth/liff-provider", () => ({ useAuthFetch: () => vi.fn() }))
 vi.mock("@/components/ui/currency-select", () => ({
@@ -99,6 +99,27 @@ describe("QuickItemCard", () => {
     expect(screen.getByText("金額相符")).toBeInTheDocument()
   })
 
+  it("puts the AI category in the optional section but keeps it in the summary", () => {
+    setup()
+    expect(screen.queryByRole("button", { name: "餐飲" })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /類別 · 日期/ })).toHaveTextContent("餐飲")
+
+    openOptional()
+    fireEvent.click(screen.getByText("類別").closest("button")!)
+    expect(screen.getByRole("button", { name: "餐飲" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "交通" })).toBeInTheDocument()
+  })
+
+  it("classifies a blank category in quick mode and writes it back", async () => {
+    const categorize = vi.fn().mockResolvedValue({ category: "transport", confidence: 0.9 })
+    const p = setup({ category: "", description: "計程車" }, { categorize })
+
+    fireEvent.blur(screen.getByLabelText(/描述/))
+
+    await waitFor(() => expect(categorize).toHaveBeenCalledWith("計程車"))
+    await waitFor(() => expect(p.patchFromLastChange()).toMatchObject({ category: "transport" }))
+  })
+
   it("writes description, amount, currency and category through the functional updater", () => {
     const p = setup()
     fireEvent.change(screen.getByLabelText(/描述/), { target: { value: "晚餐" } })
@@ -107,6 +128,8 @@ describe("QuickItemCard", () => {
     expect(p.patchFromLastChange()).toMatchObject({ amount: "88" })
     fireEvent.change(screen.getByLabelText("幣別"), { target: { value: "JPY" } })
     expect(p.patchFromLastChange()).toMatchObject({ currency: "JPY" })
+    openOptional()
+    fireEvent.click(screen.getByText("類別").closest("button")!)
     fireEvent.click(screen.getByRole("button", { name: "交通" }))
     expect(p.patchFromLastChange()).toMatchObject({ category: "transport" })
   })

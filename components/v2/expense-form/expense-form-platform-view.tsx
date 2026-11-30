@@ -11,12 +11,16 @@
 // + rate sheet are the untouched originals. The field body lives in
 // ExpenseFormFields so the AI result page can reuse it.
 
-import { useEffect, useRef, useState } from "react"
-import { Trash2, AlertCircle } from "lucide-react"
+import { useState } from "react"
+import { Trash2 } from "lucide-react"
 import { V2TopBar } from "@/components/v2/layout/v2-top-bar"
+import { CurrencyToggle } from "@/components/v2/expense-form/currency-toggle"
 import { ExpenseFormFields } from "@/components/v2/expense-form/expense-form-fields"
+import { FormErrorBar } from "@/components/v2/expense-form/form-error-bar"
 import { expenseFormIssues } from "@/components/v2/expense-form/split-guardrails"
+import { useMeasuredHeight } from "@/lib/hooks/useMeasuredHeight"
 import { formatCurrency } from "@/lib/constants/currencies"
+import { DESCRIPTION_REQUIRED } from "@/lib/constants/expenses"
 import type { DraftMember, useExpenseDraft } from "@/components/v2/expense-form/use-expense-draft"
 import type { CategorizeDescription } from "@/components/v2/expense-form/use-category-classifier"
 import type { RecentRate } from "@/lib/recent-rates"
@@ -50,20 +54,7 @@ export function ExpenseFormPlatformView(props: ExpenseFormPlatformViewProps) {
   // The save bar is fixed, so the form needs matching bottom space or its last
   // section sits underneath it. Measure instead of guessing: the bar grows
   // when an amount error or the currency toggle appears.
-  const footerRef = useRef<HTMLDivElement>(null)
-  const [footerHeight, setFooterHeight] = useState(0)
-  useEffect(() => {
-    const el = footerRef.current
-    if (!el) return
-    const measure = () => {
-      const next = el.getBoundingClientRect().height
-      setFooterHeight((prev) => (Math.abs(prev - next) > 0.5 ? next : prev))
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    return () => observer.disconnect()
-  })
+  const { ref: footerRef, height: footerHeight } = useMeasuredHeight<HTMLDivElement>()
 
   // The split panel gets the specific "who is over" message, not just
   // "分攤金額與支出金額不符".
@@ -73,7 +64,7 @@ export function ExpenseFormPlatformView(props: ExpenseFormPlatformViewProps) {
   // The footer shows the first blocker (amount → split → draft error →
   // description) and lets the user jump to it. Split errors still render
   // inline too, but the footer is where the disabled action lives.
-  const footerError = blockingError ?? (descMissing ? "請填寫描述" : null) ?? props.submitError
+  const footerError = blockingError ?? (descMissing ? DESCRIPTION_REQUIRED : null) ?? props.submitError
   const footerTarget: "amount" | "split" | "payer" | "description" | null = amountIssue
     ? "amount"
     : splitIssue
@@ -141,35 +132,20 @@ export function ExpenseFormPlatformView(props: ExpenseFormPlatformViewProps) {
       <div ref={footerRef} className="fixed inset-x-0 bottom-0 z-40 border-t border-v2-line bg-v2-surface px-4 py-3.5">
         <div className="mx-auto max-w-md">
           {footerError && (
-            <div className="mb-2 flex items-start gap-2 rounded-v2-sm bg-v2-danger-wash px-2.5 py-2">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-v2-danger" aria-hidden="true" />
-              <p role="alert" className="m-0 min-w-0 flex-1 text-[12px] font-semibold leading-4 text-v2-danger">
-                {footerError}
-              </p>
-              {footerTarget && (
-                <button
-                  type="button"
-                  onClick={focusFooterTarget}
-                  className="min-h-[44px] shrink-0 self-center px-1 text-[12px] font-bold text-v2-danger underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v2-danger"
-                >
-                  查看
-                </button>
-              )}
-            </div>
+            <FormErrorBar
+              message={footerError}
+              onAction={footerTarget ? focusFooterTarget : undefined}
+            />
           )}
           {canConvert && (
             <div className="mb-2.5 flex items-center justify-between text-[12px] font-bold text-v2-ink-muted">
               <span>顯示幣別</span>
-              <span role="group" aria-label="顯示幣別" className="inline-flex h-6 items-center rounded-full bg-v2-lake-tint p-0.5 text-[11px] font-bold">
-                {[state.currency, props.projectCurrency!].map((code) => {
-                  const active = code === displayCurrency
-                  return (
-                    <button key={code} type="button" aria-pressed={active} onClick={() => setShowSettlement(code === props.projectCurrency)} className={`flex h-full items-center rounded-full px-2.5 leading-none ${active ? "bg-v2-lake text-v2-on-lake" : "text-v2-lake"}`}>
-                      {code}
-                    </button>
-                  )
-                })}
-              </span>
+              <CurrencyToggle
+                currency={state.currency}
+                projectCurrency={props.projectCurrency!}
+                displayCurrency={displayCurrency ?? state.currency}
+                onChange={(code) => setShowSettlement(code === props.projectCurrency)}
+              />
             </div>
           )}
           <button type="submit" disabled={!!blockingError || descMissing || props.submitting} className="w-full rounded-v2-md bg-v2-lake py-[15px] text-[15px] font-bold text-v2-on-lake disabled:opacity-40">

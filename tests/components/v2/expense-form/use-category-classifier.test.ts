@@ -58,6 +58,17 @@ describe("useCategoryClassifier", () => {
     expect(categorize).not.toHaveBeenCalled()
   })
 
+  it("classifies in quick mode so AI results can fill a missing category", async () => {
+    const { result, categorize, onCategory } = setup({ mode: "quick" })
+
+    await act(async () => {
+      result.current.classify()
+    })
+
+    expect(categorize).toHaveBeenCalledWith("計程車")
+    expect(onCategory).toHaveBeenCalledWith("transport")
+  })
+
   it("does nothing without a categorize function", () => {
     const { result } = setup({ categorize: undefined })
 

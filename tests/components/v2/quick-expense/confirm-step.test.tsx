@@ -29,12 +29,12 @@ const many = (n: number): QuickItem[] =>
 
 const setup = (o: Partial<Parameters<typeof ConfirmStep>[0]> = {}) => {
   const p = { items, members, index: 0, onIndexChange: vi.fn(), onItemChange: vi.fn(), onRemoveItem: vi.fn(), onReinput: vi.fn(), onSubmit: vi.fn(), onClose: vi.fn(), canNotifyLine: true, notifyLine: true, onNotifyLineChange: vi.fn(), error: null, ...o }
-  render(<ConfirmStep {...p} />)
+  const { container } = render(<ConfirmStep {...p} />)
   const patchFromLastChange = () => {
     const [index, updater] = vi.mocked(p.onItemChange).mock.calls.at(-1) ?? []
     return updater ? { index, patch: (updater as (state: QuickItem) => QuickItem)(items[index as number]) } : null
   }
-  return { ...p, patchFromLastChange }
+  return { ...p, patchFromLastChange, container }
 }
 
 const card = (name: string | RegExp) => screen.getByText(name).closest("div.rounded-2xl") as HTMLElement
@@ -140,10 +140,22 @@ describe("ConfirmStep", () => {
     expect(p.onReinput).toHaveBeenCalled()
   })
 
+  it("submits from the form so Enter works", () => {
+    const p = setup()
+    fireEvent.submit(p.container.querySelector("form")!)
+    expect(p.onSubmit).toHaveBeenCalledWith(true)
+  })
+
+  it("does not submit from the form while a blocker exists", () => {
+    const p = setup({ items: [{ ...items[0], description: "" }] })
+    fireEvent.submit(p.container.querySelector("form")!)
+    expect(p.onSubmit).not.toHaveBeenCalled()
+  })
+
   it("blocks submit and explains the empty description", () => {
     setup({ items: [{ ...items[0], description: "" }] })
     expect(screen.getByRole("button", { name: "新增 1 筆" })).toBeDisabled()
-    expect(screen.getByRole("alert")).toHaveTextContent("請填寫描述，讓大家知道這筆是什麼")
+    expect(screen.getByRole("alert")).toHaveTextContent(/^請填寫描述$/)
   })
 
   it("shows the shared amount error and disables submit", () => {

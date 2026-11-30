@@ -1,12 +1,13 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Loader2 } from "lucide-react"
 import { useAuthFetch } from "@/components/auth/liff-provider"
+import type { CategorizeDescription } from "@/components/v2/expense-form/use-category-classifier"
 import { DEFAULT_CURRENCY } from "@/lib/constants/currencies"
 import { resolvePreviewRate } from "@/lib/currency-conversion"
 import { getCurrentLocation } from "@/lib/geolocation"
-import type { DraftState } from "@/lib/expense-draft"
+import type { DraftMember, DraftState } from "@/lib/expense-draft"
 import { useCurrencyConversion } from "@/lib/hooks/useCurrencyConversion"
 import { parsedToQuickItems, receiptToQuickItem, validateItems, type QuickItem } from "@/lib/quick-expense/draft"
 import { parseReceipt, parseText } from "@/lib/quick-expense/parse"
@@ -17,14 +18,13 @@ import { ConfirmStep } from "./confirm-step"
 import { QuickInputStep, type QuickInputMode } from "./quick-input-step"
 
 type Step = "input" | "camera" | "parsing" | "confirm" | "saving"
-type Member = { id: string; displayName: string; image?: string | null; userId?: string | null; isCurrentUser?: boolean; isPlaceholder?: boolean; remainderDiscrepancy?: number }
 
 type QuickExpenseV2Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   projectId: string
   projectName: string
-  members: Member[]
+  members: DraftMember[]
   currentUserMemberId: string
   onSuccess: () => void
   currency?: string
@@ -41,6 +41,27 @@ export function QuickExpenseV2(props: QuickExpenseV2Props) {
 
 function QuickExpenseFlow({ onOpenChange, projectId, projectName, members, currentUserMemberId, onSuccess, currency = DEFAULT_CURRENCY, initialStep = "input" }: QuickExpenseV2Props) {
   const authFetch = useAuthFetch()
+  // Same best-effort classifier as the manual form: only runs while an item's
+  // category is still empty, so an AI-provided category is never overwritten.
+  const categorize = useCallback<CategorizeDescription>(
+    async (description) => {
+      try {
+        const res = await authFetch("/api/expenses/categorize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ description }),
+        })
+        if (!res.ok) return null
+        const data = await res.json()
+        return typeof data?.data?.category === "string"
+          ? { category: data.data.category, confidence: Number(data.data.confidence) || 0 }
+          : null
+      } catch {
+        return null
+      }
+    },
+    [authFetch],
+  )
   const plainMembers = members.map((m) => ({ id: m.id, displayName: m.displayName }))
   const { save, progress, canNotifyLine } = useQuickSave({ projectId, projectName, members: plainMembers })
   // The settlement currency is the project currency; the AI result card
@@ -289,6 +310,7 @@ function QuickExpenseFlow({ onOpenChange, projectId, projectName, members, curre
             previewRateInfo={previewRateInfo}
             rateContext={rateContext}
             recentRates={recentRates}
+            categorize={categorize}
           />
         )}
       </div>

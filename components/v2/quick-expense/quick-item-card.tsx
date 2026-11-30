@@ -6,6 +6,7 @@
 
 import { useMemo } from "react"
 import { ExpenseFormFields } from "@/components/v2/expense-form/expense-form-fields"
+import type { CategorizeDescription } from "@/components/v2/expense-form/use-category-classifier"
 import { createDraftActions, deriveExpenseDraft, type Draft, type DraftMember, type DraftState } from "@/lib/expense-draft"
 import type { QuickItem } from "@/lib/quick-expense/draft"
 import type { PreviewRateInfo } from "@/lib/currency-conversion"
@@ -20,6 +21,7 @@ export function QuickItemCard({
   previewRateInfo,
   rateContext,
   recentRates,
+  categorize,
 }: {
   item: QuickItem
   members: DraftMember[]
@@ -29,6 +31,8 @@ export function QuickItemCard({
   previewRateInfo?: (currency: string) => PreviewRateInfo
   rateContext?: (currency: string) => { liveRate: number | null; liveTimestamp: number | null }
   recentRates?: (currency: string) => RecentRate[]
+  /** Best-effort classifier for an AI item whose category is still empty. */
+  categorize?: CategorizeDescription
 }) {
   const actions = useMemo(() => createDraftActions(onChange, members), [onChange, members])
   const derived = useMemo(
@@ -52,6 +56,7 @@ export function QuickItemCard({
       displayCurrency={displayCurrency}
       rateContext={rateContext}
       recentRates={recentRates}
+      categorize={categorize}
       showNotifyLine={false}
       mode="quick"
     />

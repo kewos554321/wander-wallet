@@ -51,7 +51,9 @@ export function useCategoryClassifier({
   }, [description])
 
   const classify = useCallback(() => {
-    if (mode !== "create" || !categorize) return
+    // `quick` is the AI review form: its items are new expenses too, so a
+    // missing category can be filled the same way as the manual create form.
+    if ((mode !== "create" && mode !== "quick") || !categorize) return
     if (inFlightRef.current) return
     // A category is "data": never overwrite it, whether it came from the user,
     // a previous AI suggestion, or a saved expense.

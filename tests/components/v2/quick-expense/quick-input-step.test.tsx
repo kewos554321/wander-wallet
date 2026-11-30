@@ -47,6 +47,14 @@ describe("QuickInputStep", () => {
     speech.error = null
   })
 
+  it("uses the shared flow header typography", () => {
+    setup()
+    const title = screen.getByRole("heading", { name: "AI 快速記帳" })
+    expect(title.className).toContain("font-v2-serif")
+    expect(title.className).toContain("text-base")
+    expect(title.className).not.toContain("text-[17px]")
+  })
+
   it("disables parse for blank text", () => {
     setup("   ")
     expect(screen.getByRole("button", { name: "AI 解析" })).toBeDisabled()
