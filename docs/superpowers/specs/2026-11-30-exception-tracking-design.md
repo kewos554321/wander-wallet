@@ -200,19 +200,19 @@ Request ID：...
 
 ## Admin authentication
 
-新增 `middleware.ts` 保護 `/admin/:path*` 與 `/api/admin/:path*`。
+新增 `proxy.ts` 保護 `/admin/:path*` 與 `/api/admin/:path*`。Next.js 16 已將 `middleware.ts` 改名為 `proxy.ts`，且 Proxy 預設使用 Node.js runtime。
 
 - 使用 HTTP Basic Auth，帳密來自 `ADMIN_USER` / `ADMIN_PASSWORD`。
 - 任一個環境變數缺少或為空時，**fail closed**：回傳 401，不允許存取。
 - 使用固定時間比較避免明顯的 timing side channel。
 - 成功後 `NextResponse.next()`；失敗回傳 `401` 與 `WWW-Authenticate: Basic realm="Wander Wallet Admin"`。
 - 同時為所有非靜態請求產生 `x-request-id`（UUID），放進 request 與 response header，供例外關聯。
-- middleware matcher 需涵蓋所有頁面與 API，但排除 `_next/static`、`_next/image`、favicon 與常見靜態圖片；Basic Auth 只套用在 `/admin` 與 `/api/admin` 前綴。
+- Proxy matcher 需涵蓋所有頁面與 API，但排除 `_next/static`、`_next/image`、favicon 與常見靜態圖片；Basic Auth 只套用在 `/admin` 與 `/api/admin` 前綴。
 - 既有 `/api/admin/ads`、`/api/admin/stats` 會一併受到保護。
 
 ## Request correlation
 
-- Middleware 產生 `x-request-id`，request 與 response 都帶。
+- Proxy 產生 `x-request-id`，request 與 response 都帶。
 - `apiError()` 從 request header 取得 request id。
 - Client 錯誤使用 `crypto.randomUUID()` 產生 `requestId`，隨上報 body 送出。
 - `requestId` 只用於關聯，不參與 fingerprint，避免同一錯誤因 request id 不同而分組失敗。
@@ -526,7 +526,7 @@ NEXT_PUBLIC_APP_URL=
 
 1. `prisma/schema.prisma` 新增 `ExceptionLog`，執行 `npx prisma db push`。
 2. 新增 `lib/monitoring/{fingerprint,sanitize,report,email,api-error,client}.ts`。
-3. 新增 `middleware.ts`（Basic Auth + request id）。
+3. 新增 `proxy.ts`（Basic Auth + request id）。
 4. 新增 `instrumentation.ts`、`instrumentation-client.ts`、`app/error.tsx`、`app/global-error.tsx`（兩個 error 檔都必須是 client component）。
 5. 新增 `app/api/client-errors/route.ts`。
 6. 新增 `app/api/admin/exceptions/*` 與 `app/admin/exceptions/page.tsx`（重用 demo 的 `exceptions-view`）。
