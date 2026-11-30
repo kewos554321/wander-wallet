@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>Wander Wallet · Rich Menu</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 2500px; height: 843px; overflow: hidden; }
+  body { font-family: "PingFang TC", "Helvetica Neue", sans-serif; }
+
+  .canvas { position: relative; width: 2500px; height: 843px; background: #FAF7F2; }
+
+  .panel { position: absolute; top: 0; height: 843px; overflow: hidden; }
+  .left  { left: 0;     width: 1250px; background: #FAF7F2; }
+  .right { left: 1250px; width: 1250px; background: #1B5847; }
+
+  /* ---------- left: 我的旅程 ---------- */
+  .topo {
+    position: absolute; inset: 0; opacity: .55;
+  }
+
+  .postcard-back {
+    position: absolute; left: 470px; top: 86px;
+    width: 640px; height: 430px; border-radius: 36px;
+    background: #F6DCCB; transform: rotate(7deg);
+  }
+  .postcard {
+    position: absolute; left: 466px; top: 96px;
+    width: 650px; height: 432px; border-radius: 36px;
+    overflow: hidden; transform: rotate(-2.5deg);
+    box-shadow: 0 34px 70px rgba(27, 24, 21, .16);
+  }
+  .postcard svg { display: block; width: 100%; height: 100%; }
+
+  .brand {
+    position: absolute; left: 100px; top: 92px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .brand-dot {
+    width: 14px; height: 14px; border-radius: 50%; background: #E8825A;
+  }
+  .brand-name {
+    font-size: 18px; font-weight: 600; letter-spacing: 7px; color: #9A9084;
+  }
+
+  .kicker {
+    position: absolute; left: 100px; top: 566px;
+    font-size: 24px; font-weight: 600; letter-spacing: 9px;
+    color: #B7AE9D;
+  }
+  .title {
+    position: absolute; left: 118px; top: 604px;
+    font-family: "Songti TC", "LiSong Pro", serif;
+    font-size: 112px; font-weight: 700; line-height: 1; letter-spacing: 3px;
+    color: #1B1815;
+  }
+  .sub {
+    position: absolute; left: 100px; top: 748px;
+    font-size: 34px; font-weight: 400; letter-spacing: 2px;
+    color: #6E6860;
+  }
+
+  /* ---------- right: 建立旅程 ---------- */
+  .topo-2 { position: absolute; inset: 0; opacity: .5; }
+
+  .kicker-2 {
+    position: absolute; top: 150px; left: 0; width: 100%;
+    text-align: center;
+    font-size: 24px; font-weight: 600; letter-spacing: 12px;
+    color: #8FC4B2;
+  }
+
+  .plus {
+    position: absolute; left: 50%; top: 205px; transform: translateX(-50%);
+    width: 248px; height: 248px; border-radius: 50%;
+    background: #E8825A;
+    box-shadow: 0 26px 60px rgba(0, 0, 0, .22);
+  }
+  .plus::before, .plus::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    background: #FFF7F2; border-radius: 8px;
+    transform: translate(-50%, -50%);
+  }
+  .plus::before { width: 116px; height: 16px; }
+  .plus::after  { width: 16px; height: 116px; }
+
+  .title-2 {
+    position: absolute; top: 516px; left: 0; width: 100%;
+    text-align: center;
+    font-family: "Songti TC", "LiSong Pro", serif;
+    font-size: 112px; font-weight: 700; line-height: 1; letter-spacing: 3px;
+    color: #FFFFFF;
+  }
+  .sub-2 {
+    position: absolute; top: 664px; left: 0; width: 100%;
+    text-align: center;
+    font-size: 34px; font-weight: 400; letter-spacing: 2px;
+    color: #C9E4DA;
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <!-- ===== 左：我的旅程（通往旅程列表） ===== -->
+  <div class="panel left">
+    <svg class="topo" viewBox="0 0 1250 843" fill="none" aria-hidden="true">
+      <g stroke="#EDE5D8" stroke-width="2">
+        <path d="M-60 120 C 180 40, 360 210, 620 130 S 1040 30, 1320 140"/>
+        <path d="M-60 190 C 180 110, 360 280, 620 200 S 1040 100, 1320 210"/>
+        <path d="M-60 260 C 180 180, 360 350, 620 270 S 1040 170, 1320 280"/>
+        <path d="M-60 760 C 220 690, 420 830, 700 760 S 1080 660, 1320 780"/>
+      </g>
+    </svg>
+
+    <div class="postcard-back"></div>
+    <div class="postcard">
+      <svg viewBox="0 0 650 432" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#EAF5F1"/>
+            <stop offset="1" stop-color="#D2EAE1"/>
+          </linearGradient>
+          <clipPath id="card">
+            <rect width="650" height="432" rx="36"/>
+          </clipPath>
+        </defs>
+        <g clip-path="url(#card)">
+          <rect width="650" height="432" fill="url(#sky)"/>
+          <circle cx="508" cy="112" r="56" fill="#E8825A"/>
+          <circle cx="508" cy="112" r="78" fill="#E8825A" opacity=".18"/>
+
+          <!-- distant mountains -->
+          <path d="M0 258 L128 146 L214 226 L318 108 L448 252 L548 160 L650 258 L650 432 L0 432 Z" fill="#B7D9CB"/>
+          <!-- mid mountains -->
+          <path d="M0 320 L112 224 L214 306 L330 196 L462 330 L574 244 L650 310 L650 432 L0 432 Z" fill="#2F8F74"/>
+
+          <!-- flight path -->
+          <path d="M86 108 C 190 52, 300 150, 404 96" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14"/>
+          <path d="M398 84 l24 10 -24 10 4 -10 z" fill="#FFFFFF"/>
+
+          <!-- foreground -->
+          <path d="M0 370 C 110 324, 210 388, 330 360 S 540 330, 650 372 L650 432 L0 432 Z" fill="#1B5847"/>
+          <path d="M0 398 C 130 366, 240 410, 360 392 S 550 372, 650 400 L650 432 L0 432 Z" fill="#164A3C"/>
+
+          <!-- map pin -->
+          <g transform="translate(196 300)">
+            <path d="M0 -44c-16 0-29 13-29 29 0 21 29 45 29 45s29-24 29-45c0-16-13-29-29-29z" fill="#FFFFFF"/>
+            <circle cx="0" cy="-15" r="11" fill="#E8825A"/>
+          </g>
+
+          <!-- label -->
+          <g transform="translate(56 52)">
+            <text x="0" y="0" fill="#1B5847" font-family="Songti TC, serif" font-size="30" font-weight="700" letter-spacing="1">下一站，一起去</text>
+            <text x="0" y="34" fill="#4F7A6C" font-family="PingFang TC, sans-serif" font-size="17" letter-spacing="5">NEXT STOP</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="brand"><span class="brand-dot"></span><span class="brand-name">WANDER WALLET</span></div>
+
+    <div class="kicker">YOUR TRIPS</div>
+    <div class="title">我的旅程</div>
+    <div class="sub">所有旅程與帳目，都在這裡</div>
+  </div>
+
+  <!-- ===== 右：建立旅程 ===== -->
+  <div class="panel right">
+    <svg class="topo-2" viewBox="0 0 1250 843" fill="none" aria-hidden="true">
+      <g stroke="#FFFFFF" stroke-opacity=".07" stroke-width="2">
+        <path d="M-40 90 C 220 10, 430 180, 690 100 S 1080 20, 1320 120"/>
+        <path d="M-40 165 C 220 85, 430 255, 690 175 S 1080 95, 1320 195"/>
+        <path d="M-40 760 C 240 690, 450 830, 730 755 S 1100 675, 1320 780"/>
+        <path d="M-40 820 C 240 750, 450 890, 730 815 S 1100 735, 1320 840"/>
+      </g>
+    </svg>
+
+    <div class="kicker-2">NEW TRIP</div>
+    <div class="plus"></div>
+    <div class="title-2">建立旅程</div>
+    <div class="sub-2">開一趟新的旅行</div>
+  </div>
+
+</div>
+</body>
+</html>

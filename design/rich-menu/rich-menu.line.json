@@ -1,0 +1,37 @@
+{
+  "size": {
+    "width": 2500,
+    "height": 843
+  },
+  "selected": true,
+  "name": "Wander Wallet 主選單",
+  "chatBarText": "旅程",
+  "areas": [
+    {
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1250,
+        "height": 843
+      },
+      "action": {
+        "type": "uri",
+        "label": "我的旅程",
+        "uri": "https://liff.line.me/2008702256-zk3uzDl3/projects"
+      }
+    },
+    {
+      "bounds": {
+        "x": 1250,
+        "y": 0,
+        "width": 1250,
+        "height": 843
+      },
+      "action": {
+        "type": "uri",
+        "label": "建立旅程",
+        "uri": "https://liff.line.me/2008702256-zk3uzDl3/projects/new"
+      }
+    }
+  ]
+}
