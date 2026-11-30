@@ -11,6 +11,7 @@ Scope: server + client exception capture, Postgres storage, Resend email alerts,
 3. 只在 production 針對新錯誤寄送最小化的 Email 告警。
 4. 在 `/admin/exceptions` 提供搜尋、篩選、查看 stack/context、標記已處理。
 5. 例外內容不經過第三方；只有 Email 摘要經過 Resend。
+6. 先在 `/demo/admin/exceptions` 用假資料預覽，與廣告後台共用同一個 admin 外殼；確認 UI 後再接真 API 到 `/admin/exceptions`。
 
 ## Non-goals
 
@@ -21,6 +22,8 @@ Scope: server + client exception capture, Postgres storage, Resend email alerts,
 - 不引入 Sentry 或其他例外 SaaS。
 - 不建立完整 admin 帳號/角色系統；本次只用 Basic Auth。
 - 不改現有 `/admin/ads`、`/admin` 的畫面設計，只加一個導覽項目與新頁面。
+- Demo 頁不讀取真實例外、不寫 DB、不做權限驗證；只使用假資料。
+- 不把真實 exception、fingerprint、request id 或任何使用者資料放進 `/demo`。
 
 ## Current state
 
@@ -284,9 +287,51 @@ Body：
 - 刪除 `lastSeenAt < now - EXCEPTION_RETENTION_DAYS` 的紀錄，預設 90 天。
 - 回傳 `{ deleted: number }`。
 
+## Demo preview（Phase 0）
+
+先做一個免登入、假資料的預覽頁，確認畫面與動線後再接真實 API。
+
+### 路由與外殼
+
+- 新增 `app/demo/admin/layout.tsx`，使用與 `/admin` 共用的 `AdminShell`。
+- 側邊欄項目：
+  - 儀表板 → `/admin`（現有後台）
+  - 廣告管理 → `/admin/ads`（現有後台，依使用者選擇直接連過去）
+  - 例外紀錄 → `/demo/admin/exceptions`（Demo）
+- Demo 外殼頂部顯示「Demo 預覽・假資料」標示；不顯示登入帳密或真實環境資訊。
+- `/demo` 是公開區域，**只能放假資料**。
+
+### 共用元件
+
+- 新增 `components/admin/admin-shell.tsx`：抽出 `app/admin/layout.tsx` 的側邊欄、mobile header、active 狀態與內容區。
+- `app/admin/layout.tsx` 改為使用 `AdminShell`，廣告頁行為與視覺不變。
+- 新增 `components/admin/exceptions/exceptions-view.tsx`：純呈現元件，接收 `items`、`onResolve` 等 props。
+- `app/demo/admin/exceptions/page.tsx` 傳入假資料；未來的 `app/admin/exceptions/page.tsx` 傳入 API 資料，兩者共用同一個 view。
+
+### Demo 資料
+
+新增 `app/demo/admin/exceptions/fixtures.ts`，提供 8 筆假資料，涵蓋：
+
+- `source`：server / client
+- `level`：error / warning / fatal
+- `status`：open / resolved
+- 不同 route、method、status
+- 不同 `occurrences`、`firstSeenAt`、`lastSeenAt`
+- 範例 stack 與 context
+
+### Demo 行為
+
+- 搜尋、來源/狀態篩選、開啟詳情、標記已處理都在記憶體中操作。
+- 重新整理後回到初始假資料；不呼叫 `/api`、不寫 DB。
+- 不顯示「寄送 Email」按鈕，也不串接 Resend。
+- `app/demo/page.tsx` 新增「後台」群組，連結 `/demo/admin/exceptions`，說明「與廣告管理同一後台；假資料」。
+
 ## Admin UI
 
 新增 `app/admin/exceptions/page.tsx`，沿用 `/admin` 現有的 Tailwind/slate 視覺，不引入 v2 樣式。
+
+- 重用 `components/admin/exceptions/exceptions-view.tsx` 與 `AdminShell`，確保與 demo 預覽一致。
+- Demo 的假資料由 API 回傳的 `items` 取代；其餘互動邏輯不變。
 
 - 頁面讀取 `?q=` 作為初始搜尋字串，讓 Email 連結可以直接定位到該 fingerprint。
 - 列表欄位：最後發生時間、來源、錯誤名稱、route、次數、狀態。
@@ -444,6 +489,16 @@ NEXT_PUBLIC_APP_URL=
   - 詳情開啟。
   - 標記已處理。
   - 空狀態。
+- `tests/demo/admin-exceptions.test.tsx`
+  - `/demo/admin/exceptions` 渲染 8 筆假資料。
+  - 搜尋與篩選。
+  - 開啟詳情。
+  - 標記已處理只改本地狀態。
+  - 不呼叫 `fetch`。
+- `tests/components/admin/admin-shell.test.tsx`
+  - 側邊欄包含儀表板、廣告管理、例外紀錄。
+  - Demo 模式顯示「假資料」標示。
+  - 廣告管理連結為 `/admin/ads`；demo 例外連結為 `/demo/admin/exceptions`。
 
 ### Manual acceptance
 
@@ -458,6 +513,15 @@ NEXT_PUBLIC_APP_URL=
 
 ## Rollout
 
+### Phase 0 — Demo preview
+
+1. 抽出 `components/admin/admin-shell.tsx`，讓 `app/admin/layout.tsx` 改用它；不改廣告頁行為。
+2. 新增 `components/admin/exceptions/exceptions-view.tsx`。
+3. 新增 `app/demo/admin/layout.tsx`、`app/demo/admin/exceptions/page.tsx`、`app/demo/admin/exceptions/fixtures.ts`。
+4. 更新 `app/demo/page.tsx` 增加「後台」群組連結。
+5. 補 demo 與 admin shell 測試。
+6. 人工確認畫面後，才進 Phase 1。
+
 ### Phase 1 — Foundation
 
 1. `prisma/schema.prisma` 新增 `ExceptionLog`，執行 `npx prisma db push`。
@@ -465,8 +529,8 @@ NEXT_PUBLIC_APP_URL=
 3. 新增 `middleware.ts`（Basic Auth + request id）。
 4. 新增 `instrumentation.ts`、`instrumentation-client.ts`、`app/error.tsx`、`app/global-error.tsx`（兩個 error 檔都必須是 client component）。
 5. 新增 `app/api/client-errors/route.ts`。
-6. 新增 `app/api/admin/exceptions/*` 與 `app/admin/exceptions/page.tsx`。
-7. 更新 `app/admin/layout.tsx` 導覽。
+6. 新增 `app/api/admin/exceptions/*` 與 `app/admin/exceptions/page.tsx`（重用 demo 的 `exceptions-view`）。
+7. 更新 `app/admin/layout.tsx` 導覽（已由 `AdminShell` 提供）。
 8. 更新 `.env.example`、`vercel.json`。
 
 ### Phase 2 — API coverage
@@ -499,6 +563,9 @@ NEXT_PUBLIC_APP_URL=
 
 ## Acceptance criteria
 
+- [ ] `/demo/admin/exceptions` 用 8 筆假資料預覽，且與廣告後台共用同一側邊欄；廣告管理連到 `/admin/ads`。
+- [ ] Demo 不呼叫 API、不寫 DB，重新整理後回復初始資料。
+- [ ] 正式 `/admin/exceptions` 與 demo 使用同一個 view，畫面一致。
 - [ ] API 5xx 會建立或更新一筆 `ExceptionLog`。
 - [ ] 相同錯誤只聚合為一列，`occurrences` 正確累加。
 - [ ] production 首次發生寄出一封不含敏感資訊的 Email。
