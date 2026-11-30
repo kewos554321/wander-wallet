@@ -1,0 +1,58 @@
+import { describe, it, expect, vi } from "vitest"
+import { render, screen, fireEvent } from "@testing-library/react"
+import { ExceptionsView } from "@/components/admin/exceptions/exceptions-view"
+import { EXCEPTION_FIXTURES } from "@/app/demo/admin/exceptions/fixtures"
+
+describe("ExceptionsView", () => {
+  it("renders every fixture row", () => {
+    render(<ExceptionsView items={EXCEPTION_FIXTURES} />)
+
+    expect(screen.getAllByTestId(/^exception-row-/)).toHaveLength(EXCEPTION_FIXTURES.length)
+  })
+
+  it("filters by search, source and status", () => {
+    render(<ExceptionsView items={EXCEPTION_FIXTURES} />)
+
+    fireEvent.change(screen.getByPlaceholderText("搜尋錯誤名稱、訊息或 route"), {
+      target: { value: "Prisma" },
+    })
+    expect(screen.getByTestId("exception-row-ex-3")).toBeInTheDocument()
+    expect(screen.queryByTestId("exception-row-ex-1")).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByPlaceholderText("搜尋錯誤名稱、訊息或 route"), {
+      target: { value: "" },
+    })
+    fireEvent.change(screen.getByLabelText("來源"), { target: { value: "client" } })
+    expect(screen.queryByTestId("exception-row-ex-1")).not.toBeInTheDocument()
+    expect(screen.getByTestId("exception-row-ex-2")).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText("狀態"), { target: { value: "resolved" } })
+    expect(screen.getByTestId("exception-row-ex-4")).toBeInTheDocument()
+    expect(screen.queryByTestId("exception-row-ex-2")).not.toBeInTheDocument()
+  })
+
+  it("opens details and resolves an item", () => {
+    const onResolve = vi.fn()
+    render(<ExceptionsView items={EXCEPTION_FIXTURES} onResolve={onResolve} />)
+
+    fireEvent.click(screen.getByTestId("exception-row-ex-1"))
+
+    expect(screen.getByTestId("exception-detail")).toHaveTextContent(
+      "Cannot read properties of undefined"
+    )
+    expect(screen.getByTestId("exception-stack")).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "標記已處理" }))
+    expect(onResolve).toHaveBeenCalledWith("ex-1", true)
+  })
+
+  it("shows the empty state when filters match nothing", () => {
+    render(<ExceptionsView items={EXCEPTION_FIXTURES} />)
+
+    fireEvent.change(screen.getByPlaceholderText("搜尋錯誤名稱、訊息或 route"), {
+      target: { value: "no-such-error" },
+    })
+
+    expect(screen.getByText("目前沒有例外紀錄")).toBeInTheDocument()
+  })
+})
