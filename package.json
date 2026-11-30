@@ -13,6 +13,7 @@
     "lint": "eslint",
     "test": "vitest",
     "test:run": "vitest run",
+    "test:integration": "RUN_INTEGRATION=1 vitest run tests/integration tests/lib/expense-parser.integration.test.ts tests/lib/receipt-parser.integration.test.ts",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
     "postinstall": "prisma generate",

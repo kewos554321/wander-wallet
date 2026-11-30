@@ -28,6 +28,11 @@ describe("Covers Utilities (lib/covers.ts)", () => {
       expect(names).toContain("山林探險")
       expect(names).toContain("城市漫遊")
     })
+
+    it("preset ids should be unique", () => {
+      const ids = PRESET_COVERS.map((c) => c.id)
+      expect(new Set(ids).size).toBe(ids.length)
+    })
   })
 
   describe("parseCover function", () => {
@@ -110,6 +115,21 @@ describe("Covers Utilities (lib/covers.ts)", () => {
     it("should return base64 directly for custom type", () => {
       const base64 = "data:image/jpeg;base64,/9j/4AAQ..."
       expect(createCoverString("custom", base64)).toBe(base64)
+    })
+  })
+
+  describe("integration: create and parse", () => {
+    it("should round-trip preset cover", () => {
+      const parsed = parseCover(createCoverString("preset", "2"))
+      expect(parsed).toEqual({ type: "preset", presetId: "2" })
+    })
+
+    it("should round-trip custom cover", () => {
+      const customUrl = "https://example.com/my-image.jpg"
+      expect(parseCover(createCoverString("custom", customUrl))).toEqual({
+        type: "custom",
+        customUrl,
+      })
     })
   })
 })

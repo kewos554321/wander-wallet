@@ -1,9 +1,13 @@
-import { defineConfig } from "vitest/config"
+import { defineConfig, configDefaults } from "vitest/config"
 import react from "@vitejs/plugin-react"
 import path from "path"
 import { fileURLToPath } from "url"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+// Integration tests call real AI APIs (DeepSeek/Qwen) and cost money. Keep them
+// out of the default suite; run them explicitly with `npm run test:integration`.
+const runIntegration = process.env.RUN_INTEGRATION === "1"
 
 export default defineConfig({
   plugins: [react()],
@@ -12,10 +16,24 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.test.{ts,tsx}"],
+    exclude: [
+      ...configDefaults.exclude,
+      ...(runIntegration ? [] : ["tests/**/*.integration.test.ts"]),
+    ],
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],
       include: ["lib/**/*.ts", "components/**/*.tsx", "app/api/**/*.ts"],
+      // Guard against regressions. Calibrated at the current baseline with a
+      // small margin (actual: 89.26 / 83.76 / 87.01 / 91.07).
+      // NOTE: app/**/page.tsx and layout.tsx are intentionally not measured yet;
+      // page-level coverage needs its own baseline before it can be enforced.
+      thresholds: {
+        statements: 88,
+        branches: 82,
+        functions: 86,
+        lines: 90,
+      },
       exclude: [
         "lib/generated/**",
         "**/*.d.ts",
