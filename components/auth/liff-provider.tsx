@@ -28,7 +28,8 @@ const DEV_MODE = !process.env.NEXT_PUBLIC_LIFF_ID
 // 公開路由：不需要登入
 export const PUBLIC_ROUTES = ["/", "/brand-preview"]
 // "/demo" is an unauthenticated design-preview area (e.g. /demo/add-expense).
-export const PUBLIC_PREFIXES = ["/admin", "/demo"]
+// "/guide" is public SEO content that crawlers must be able to read.
+export const PUBLIC_PREFIXES = ["/admin", "/demo", "/guide"]
 
 interface AuthUser {
   id: string
