@@ -46,8 +46,10 @@ export function AuthGate({ children }: AuthGateProps) {
   const hasLiffState = typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).has("liff.state")
 
-  // 如果有 liff.state，顯示載入畫面（避免閃頁面）
-  if (hasLiffState) {
+  // 如果有 liff.state，顯示載入畫面（避免閃頁面）。
+  // 公開路由不可套用：server 端永遠看不到 liff.state，若 client 第一次
+  // render 就改成載入畫面，會與預先渲染的 HTML 不一致（React #418）。
+  if (hasLiffState && !isPublicRoute) {
     return <FullScreenLoading />
   }
 

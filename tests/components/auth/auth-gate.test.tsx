@@ -26,6 +26,7 @@ describe("AuthGate", () => {
   beforeEach(() => {
     mockUseLiff.mockReset()
     mockPathname.mockReset().mockReturnValue("/projects")
+    window.history.replaceState({}, "", "/")
   })
 
   it("renders the v2 login when unauthenticated", () => {
@@ -46,5 +47,17 @@ describe("AuthGate", () => {
     mockPathname.mockReturnValue("/")
     render(<AuthGate><div>public-content</div></AuthGate>)
     expect(screen.getByText("public-content")).toBeInTheDocument()
+  })
+
+  it("keeps the public route content when a liff.state parameter is present", () => {
+    // LIFF deep links append `liff.state` on the client only. Branching on it
+    // while rendering makes the client's first render differ from the
+    // prerendered HTML on public routes (React hydration error #418).
+    setLiff()
+    mockPathname.mockReturnValue("/")
+    window.history.replaceState({}, "", "/?liff.state=%2Fprojects")
+    render(<AuthGate><div>public-content</div></AuthGate>)
+    expect(screen.getByText("public-content")).toBeInTheDocument()
+    expect(screen.queryByText("旅行分帳好幫手")).not.toBeInTheDocument()
   })
 })

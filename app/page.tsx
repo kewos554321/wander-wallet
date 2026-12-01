@@ -28,6 +28,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { ModeToggle } from "@/components/system/mode-toggle"
+import { CopyrightYear } from "@/components/system/copyright-year"
 import {
   OrganizationJsonLd,
   WebApplicationJsonLd,
@@ -619,7 +620,7 @@ export default function HomePage() {
           </p>
           <p>專為 LINE 用戶打造的群組分帳工具</p>
           <p className="text-xs">
-            © {new Date().getFullYear()} Wander Wallet. All rights reserved.
+            © <CopyrightYear /> Wander Wallet. All rights reserved.
           </p>
         </div>
       </footer>
