@@ -68,14 +68,14 @@ describe("GeneralSettingsV2", () => {
   it("renders the user's LINE avatar in the profile card", () => {
     liffMocks.useLiff.mockReturnValue({ user: { name: "Emma", image: "https://x/e.png" } })
     render(<GeneralSettingsV2 />)
-    const card = screen.getByLabelText("編輯個人資料")
+    const card = screen.getByLabelText("檢視個人資料")
     expect(card.querySelector("img")).toHaveAttribute("src", "https://x/e.png")
   })
 
   it("falls back to the user's initial when there is no image", () => {
     liffMocks.useLiff.mockReturnValue({ user: { name: "Emma", image: null } })
     render(<GeneralSettingsV2 />)
-    const card = screen.getByLabelText("編輯個人資料")
+    const card = screen.getByLabelText("檢視個人資料")
     expect(card.querySelector("img")).toBeNull()
     const initial = within(card).getByText("E")
     expect(initial).toBeInTheDocument()
@@ -126,7 +126,7 @@ describe("GeneralSettingsV2", () => {
 
   it("navigates to the profile page from the profile card", () => {
     render(<GeneralSettingsV2 />)
-    fireEvent.click(screen.getByLabelText("編輯個人資料"))
+    fireEvent.click(screen.getByLabelText("檢視個人資料"))
     expect(mockPush).toHaveBeenCalledWith("/settings/profile")
   })
 

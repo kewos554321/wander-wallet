@@ -59,7 +59,7 @@ export function GeneralSettingsV2() {
 
           <button
             type="button"
-            aria-label="編輯個人資料"
+            aria-label="檢視個人資料"
             onClick={() => router.push("/settings/profile")}
             className="flex items-center gap-3.5 rounded-v2-lg bg-v2-lake p-4 text-left text-v2-paper transition-transform duration-150 ease-out active:scale-[.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-v2-lake motion-reduce:transition-none"
           >
@@ -73,7 +73,7 @@ export function GeneralSettingsV2() {
             />
             <span className="min-w-0 flex-1">
               <p className="m-0 font-v2-serif text-[15px] font-semibold">{displayName}</p>
-              <p className="mt-0.5 text-xs opacity-75">LINE 用戶 · 點擊編輯個人資料</p>
+              <p className="mt-0.5 text-xs opacity-75">LINE 用戶 · 點擊檢視個人資料</p>
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 opacity-85" aria-hidden="true" />
           </button>
