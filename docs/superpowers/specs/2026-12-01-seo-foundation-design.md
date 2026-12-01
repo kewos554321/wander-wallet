@@ -88,6 +88,7 @@ app/guide/multi-currency-trip┘
 - 移除 `aggregateRating`。
 - WebApplication 補 `inLanguage: "zh-TW"`、`isAccessibleForFree: true`。
 - 新增 `ArticleJsonLd({ title, description, path, datePublished, dateModified })`：`@type: Article`，`author`/`publisher` 指向 Organization。
+- 所有 JSON-LD 改用原生 `<script type="application/ld+json">`（server 輸出較確定，也方便測試），不再使用 `next/script`。
 
 ### 4. `app/sitemap.ts` / `app/robots.ts`
 
@@ -122,6 +123,7 @@ app/guide/multi-currency-trip┘
 - 可見 breadcrumb（首頁 › 教學 › 文章）＋ `BreadcrumbJsonLd` ＋ `ArticleJsonLd`。
 - 文末連結：其他兩篇教學 + 首頁使用說明。
 - 內容為一般性理財/旅遊知識，不宣稱未驗證的數據。
+- `/guide` 必須加入 `components/auth/liff-provider.tsx` 的 `PUBLIC_PREFIXES`，否則 `AuthGate` 會讓爬蟲只看到載入／登入畫面。
 
 ### 8. 首頁內部連結
 
