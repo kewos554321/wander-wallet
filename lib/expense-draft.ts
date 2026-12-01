@@ -57,6 +57,8 @@ export interface DraftInit {
   /** Settlement currency; defaults to `currency` when omitted. */
   projectCurrency?: string
   paidBy: string
+  /** Initial state of the LINE notify toggle; defaults to on. */
+  notifyLine?: boolean
   expense?: DraftExpense
 }
 
@@ -136,7 +138,7 @@ export function initialState(init: DraftInit): DraftState {
       expenseDate: new Date(),
       location: { location: null, latitude: null, longitude: null },
       image: { image: null, pendingFile: null, preview: null },
-      notifyLine: true,
+      notifyLine: init.notifyLine ?? true,
       // Start aligned with the payer (only the current user) so a new expense
       // is not silently split across the whole project; add co-splitters via
       // the member pills or 全選.
@@ -191,7 +193,7 @@ export function initialState(init: DraftInit): DraftState {
       expenseDate: new Date(e.expenseDate),
       location: { location: e.location, latitude: e.latitude, longitude: e.longitude },
       image: { image: e.image, pendingFile: null, preview: null },
-      notifyLine: true,
+      notifyLine: init.notifyLine ?? true,
       pool: participantIds,
       personalMode: false,
       personalItems: {},
@@ -228,7 +230,7 @@ export function initialState(init: DraftInit): DraftState {
     expenseDate: new Date(e.expenseDate),
     location: { location: e.location, latitude: e.latitude, longitude: e.longitude },
     image: { image: e.image, pendingFile: null, preview: null },
-    notifyLine: true,
+    notifyLine: init.notifyLine ?? true,
     pool: e.participants.map((p) => p.memberId).filter((id) => !personalOnly.has(id)),
     personalMode: Object.keys(personalItems).length > 0,
     personalItems,

@@ -124,7 +124,7 @@ export function GeneralSettingsV2() {
               <Bell className="h-[15px] w-[15px] text-v2-lake" aria-hidden="true" />
               <p className={cardTitleClass}>LINE 通知</p>
             </div>
-            <p className="m-0 text-xs text-v2-ink-muted">控制支出操作時是否發送 LINE 群組通知</p>
+            <p className="m-0 text-xs text-v2-ink-muted">決定新增、修改、刪除支出時是否預設發送通知；表單中仍可單筆調整</p>
             {NOTIFICATION_ITEMS.map((item) => {
               const checked = preferences.notifications[item.key]
               return (

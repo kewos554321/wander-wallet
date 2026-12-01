@@ -87,7 +87,6 @@ describe("useProjectExpenses", () => {
     ["the checkbox is off", {}, false],
     ["in dev mode", { isDevMode: true }, true],
     ["messages cannot be sent", { canSendMessages: false }, true],
-    ["the user disabled delete notifications", { user: { id: "u1", preferences: { notifications: { expenseDeleted: false } } } }, true],
   ])("does not notify LINE when %s", async (_label, liffOverrides, notifyLine) => {
     mockUseLiff.mockReturnValue(liff(liffOverrides))
     mockAuthFetch.mockResolvedValueOnce(ok([expense("a")])).mockResolvedValueOnce(ok({}))
@@ -133,7 +132,6 @@ describe("useProjectExpenses", () => {
     ["the checkbox is off", {}, false],
     ["in dev mode", { isDevMode: true }, true],
     ["messages cannot be sent", { canSendMessages: false }, true],
-    ["the user disabled delete notifications", { user: { id: "u1", preferences: { notifications: { expenseDeleted: false } } } }, true],
   ])("does not notify LINE on batch delete when %s", async (_label, liffOverrides, notifyLine) => {
     mockUseLiff.mockReturnValue(liff(liffOverrides))
     mockAuthFetch
@@ -153,5 +151,28 @@ describe("useProjectExpenses", () => {
     const { result } = renderHook(() => useProjectExpenses("p1", { projectName: "東京" }))
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.canNotifyLine).toBe(false)
+  })
+
+  it("exposes whether delete notifications are enabled", async () => {
+    mockUseLiff.mockReturnValue(
+      liff({ user: { id: "u1", preferences: { notifications: { expenseDeleted: false } } } }),
+    )
+    mockAuthFetch.mockResolvedValueOnce(ok([]))
+    const { result } = renderHook(() => useProjectExpenses("p1", { projectName: "東京" }))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.deleteNotificationsEnabled).toBe(false)
+  })
+
+  it("notifies when the user opts in despite the off default", async () => {
+    mockUseLiff.mockReturnValue(
+      liff({ user: { id: "u1", preferences: { notifications: { expenseDeleted: false } } } }),
+    )
+    mockAuthFetch.mockResolvedValueOnce(ok([expense("a")])).mockResolvedValueOnce(ok({}))
+    const { result } = renderHook(() => useProjectExpenses("p1", { projectName: "東京" }))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    await act(async () => {
+      await result.current.deleteExpense("a", { notifyLine: true })
+    })
+    expect(mockSendDelete).toHaveBeenCalled()
   })
 })

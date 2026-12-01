@@ -75,7 +75,7 @@ export function useProjectExpenses(projectId: string, options: { projectName: st
           alert(data.error || "刪除失敗")
           return false
         }
-        if (opts.notifyLine && canNotifyLine && deleteNotificationsEnabled && target) {
+        if (opts.notifyLine && canNotifyLine && target) {
           sendDeleteNotificationToChat({
             projectName: options.projectName,
             projectId,
@@ -98,7 +98,7 @@ export function useProjectExpenses(projectId: string, options: { projectName: st
         setDeleting(false)
       }
     },
-    [authFetch, projectId, expenses, canNotifyLine, deleteNotificationsEnabled, options.projectName]
+    [authFetch, projectId, expenses, canNotifyLine, options.projectName]
   )
 
   const batchDeleteExpenses = useCallback(
@@ -118,7 +118,7 @@ export function useProjectExpenses(projectId: string, options: { projectName: st
           alert(data.error || "刪除失敗")
           return false
         }
-        if (opts.notifyLine && canNotifyLine && deleteNotificationsEnabled && targets.length > 0) {
+        if (opts.notifyLine && canNotifyLine && targets.length > 0) {
           sendBatchDeleteNotificationToChat({
             projectName: options.projectName,
             projectId,
@@ -143,8 +143,8 @@ export function useProjectExpenses(projectId: string, options: { projectName: st
         setDeleting(false)
       }
     },
-    [authFetch, projectId, expenses, canNotifyLine, deleteNotificationsEnabled, options.projectName]
+    [authFetch, projectId, expenses, canNotifyLine, options.projectName]
   )
 
-  return { expenses, loading, deleting, canNotifyLine, refetch, deleteExpense, batchDeleteExpenses }
+  return { expenses, loading, deleting, canNotifyLine, deleteNotificationsEnabled, refetch, deleteExpense, batchDeleteExpenses }
 }

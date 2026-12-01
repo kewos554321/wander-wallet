@@ -63,7 +63,7 @@ function QuickExpenseFlow({ onOpenChange, projectId, projectName, members, curre
     [authFetch],
   )
   const plainMembers = members.map((m) => ({ id: m.id, displayName: m.displayName }))
-  const { save, progress, canNotifyLine } = useQuickSave({ projectId, projectName, members: plainMembers })
+  const { save, progress, canNotifyLine, defaultNotifyLine } = useQuickSave({ projectId, projectName, members: plainMembers })
   // The settlement currency is the project currency; the AI result card
   // resolves each item's preview rate against it (mirrors the expense form).
   const projectCurrency = currency
@@ -82,7 +82,7 @@ function QuickExpenseFlow({ onOpenChange, projectId, projectName, members, curre
   const [items, setItems] = useState<QuickItem[]>([])
   const [index, setIndex] = useState(0)
   const [error, setError] = useState<string | null>(null)
-  const [notifyLine, setNotifyLine] = useState(true)
+  const [notifyLine, setNotifyLine] = useState(defaultNotifyLine)
   const [inputImage, setInputImage] = useState<{ file: File; preview: string } | null>(null)
   const galleryInput = useRef<HTMLInputElement>(null)
   const mountedRef = useRef(true)

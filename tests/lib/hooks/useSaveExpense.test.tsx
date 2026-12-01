@@ -50,6 +50,34 @@ describe("useSaveExpense", () => {
     mockUseLiff.mockReturnValue({ isDevMode: false, canSendMessages: true, user: { preferences: null } })
   })
 
+  it("derives per-action notification defaults from the user preferences", () => {
+    mockUseLiff.mockReturnValue({
+      isDevMode: false,
+      canSendMessages: true,
+      user: {
+        preferences: {
+          notifications: { expenseCreated: false, expenseUpdated: true, expenseDeleted: false },
+        },
+      },
+    })
+    const { result } = renderHook(() => useSaveExpense("p1"))
+    expect(result.current.notifyDefaults).toEqual({ create: false, update: true, delete: false })
+  })
+
+  it("sends when the per-expense toggle overrides an off default", async () => {
+    mockUseLiff.mockReturnValue({
+      isDevMode: false,
+      canSendMessages: true,
+      user: { preferences: { notifications: { expenseCreated: false } } },
+    })
+    mockAuthFetch.mockResolvedValueOnce(ok())
+    const { result } = renderHook(() => useSaveExpense("p1"))
+    await act(async () => {
+      await result.current.save({ mode: "create", payload, image: noImage, notification: notify })
+    })
+    expect(mockNotify).toHaveBeenCalled()
+  })
+
   it("creates an expense with splitDetail and notifies", async () => {
     mockAuthFetch.mockResolvedValueOnce(ok())
     const { result } = renderHook(() => useSaveExpense("p1"))
@@ -87,7 +115,7 @@ describe("useSaveExpense", () => {
     expect(body.exchangeRate).toBe(0.0317)
   })
 
-  it("updates with PUT and skips notification when the user disabled update notices", async () => {
+  it("updates with PUT and sends when the toggle overrides the off default", async () => {
     mockUseLiff.mockReturnValue({
       isDevMode: false,
       canSendMessages: true,
@@ -101,7 +129,7 @@ describe("useSaveExpense", () => {
     expect(mockAuthFetch.mock.calls[0][0]).toBe("/api/projects/p1/expenses/e1")
     expect(mockAuthFetch.mock.calls[0][1].method).toBe("PUT")
     expect(JSON.parse(mockAuthFetch.mock.calls[0][1].body).payers).toEqual(payload.payers)
-    expect(mockNotify).not.toHaveBeenCalled()
+    expect(mockNotify).toHaveBeenCalled()
   })
 
   it("uploads a pending image and deletes the replaced one", async () => {

@@ -24,6 +24,7 @@ export function useQuickSave({ projectId, projectName, members }: { projectId: s
   // for the whole batch so the group does not get a second message.
   const notifiedRef = useRef(false)
   const canNotifyLine = canSendMessages && !isDevMode
+  const defaultNotifyLine = mergePreferences(user?.preferences).notifications.expenseCreated
   const displayName = useCallback((id: string) => members.find((m) => m.id === id)?.displayName || "未知", [members])
 
   const save = useCallback(
@@ -68,7 +69,7 @@ export function useQuickSave({ projectId, projectName, members }: { projectId: s
       }
       setProgress(null)
 
-      if (saved.length > 0 && !notifiedRef.current && notifyLine && canNotifyLine && mergePreferences(user?.preferences).notifications.expenseCreated) {
+      if (saved.length > 0 && !notifiedRef.current && notifyLine && canNotifyLine) {
         notifiedRef.current = true
         const summary = (e: QuickItem) => {
           const derived = deriveExpenseDraft({
@@ -96,8 +97,8 @@ export function useQuickSave({ projectId, projectName, members }: { projectId: s
       }
       return { savedIds: saved.map((s) => s.id), failed }
     },
-    [authFetch, canNotifyLine, displayName, projectId, projectName, members, user?.preferences]
+    [authFetch, canNotifyLine, displayName, projectId, projectName, members]
   )
 
-  return { save, progress, canNotifyLine }
+  return { save, progress, canNotifyLine, defaultNotifyLine }
 }

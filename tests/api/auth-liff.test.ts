@@ -28,11 +28,17 @@ const mockLineProfile = {
   pictureUrl: "https://example.com/avatar.jpg",
 }
 
+const mockPreferences = {
+  defaultCurrency: "TWD",
+  defaultSplitMode: "equal",
+  notifications: { expenseCreated: true, expenseUpdated: false, expenseDeleted: true },
+}
 const mockUser = {
   id: "user-123",
   lineUserId: "U123456789",
   name: "LINE User",
   image: "https://example.com/avatar.jpg",
+  preferences: mockPreferences,
 }
 
 describe("POST /api/auth/liff", () => {
@@ -137,6 +143,7 @@ describe("POST /api/auth/liff", () => {
       },
     })
     expect(data.user.id).toBe("user-123")
+    expect(data.user.preferences).toEqual(mockPreferences)
   })
 
   it("should return 500 on error", async () => {

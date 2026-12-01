@@ -182,6 +182,11 @@ describe("ConfirmStep", () => {
     expect(screen.getByText("TWD 60 · JPY 500")).toBeInTheDocument()
   })
 
+  it("renders the LINE toggle unchecked when the default is off", () => {
+    setup({ notifyLine: false })
+    expect(screen.getByRole("checkbox", { name: /通知 LINE 群組/ })).not.toBeChecked()
+  })
+
   it("returns null when the index no longer points at an item", () => {
     const p = { items, members, index: 9, onIndexChange: vi.fn(), onItemChange: vi.fn(), onRemoveItem: vi.fn(), onReinput: vi.fn(), onSubmit: vi.fn(), onClose: vi.fn(), canNotifyLine: false, notifyLine: false, onNotifyLineChange: vi.fn(), error: null }
     const { container } = render(<ConfirmStep {...p} />)

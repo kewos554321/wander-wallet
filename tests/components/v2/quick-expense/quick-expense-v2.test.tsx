@@ -14,7 +14,7 @@ const parseReceipt = vi.fn()
 vi.mock("@/lib/quick-expense/parse", async (orig) => ({ ...(await orig<object>()), parseText: (...a: unknown[]) => parseText(...a), parseReceipt: (...a: unknown[]) => parseReceipt(...a) }))
 const save = vi.fn()
 let canNotifyLine = false
-vi.mock("@/lib/quick-expense/use-quick-save", () => ({ useQuickSave: () => ({ save, progress: null, canNotifyLine }) }))
+vi.mock("@/lib/quick-expense/use-quick-save", () => ({ useQuickSave: () => ({ save, progress: null, canNotifyLine, defaultNotifyLine: true }) }))
 // Rate resolution is covered by the QuickItemCard unit tests; stub it here so
 // the flow test never hits the network.
 const cc = { exchangeRates: null as Record<string, number> | null, refetch: vi.fn() }

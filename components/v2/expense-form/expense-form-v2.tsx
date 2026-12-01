@@ -214,7 +214,11 @@ function LoadedForm({
   categorize: CategorizeDescription
 }) {
   const router = useRouter()
-  const { save, remove, saving, uploadingImage, deleting, canNotifyLine } = useSaveExpense(projectId)
+  const { save, remove, saving, uploadingImage, deleting, canNotifyLine, notifyDefaults } = useSaveExpense(projectId)
+  const defaultNotifyLine = mode === "create" ? notifyDefaults.create : notifyDefaults.update
+  // Deletion is a separate action with its own default, so keep its toggle
+  // state separate from the save toggle shown in the form.
+  const [deleteNotifyLine, setDeleteNotifyLine] = useState(notifyDefaults.delete)
   const { exchangeRates, ratesTimestamp, refetch: refetchRates } = useCurrencyConversion({
     projectCurrency,
     autoFetch: false,
@@ -231,7 +235,7 @@ function LoadedForm({
     }),
     [projectCurrency, exchangeRates, ratesTimestamp],
   )
-  const draft = useExpenseDraft(init, previewRateInfo)
+  const draft = useExpenseDraft({ ...init, notifyLine: defaultNotifyLine }, previewRateInfo)
   const selectedCurrency = draft.state.currency
   useEffect(() => {
     if (selectedCurrency && selectedCurrency !== projectCurrency && !exchangeRates) {
@@ -325,7 +329,7 @@ function LoadedForm({
     const result = await remove({
       expenseId,
       notification: {
-        requested: draft.state.notifyLine,
+        requested: deleteNotifyLine,
         projectName,
         payerName: primaryPayerNameOf(original.payers),
         amount: Number(original.amount),
@@ -386,8 +390,8 @@ function LoadedForm({
             : null
         }
         canNotifyLine={canNotifyLine}
-        notifyLine={draft.state.notifyLine}
-        onNotifyLineChange={draft.actions.setNotifyLine}
+        notifyLine={deleteNotifyLine}
+        onNotifyLineChange={setDeleteNotifyLine}
       />
     </>
   )

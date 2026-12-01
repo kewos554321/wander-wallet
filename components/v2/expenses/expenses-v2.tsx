@@ -19,7 +19,7 @@ import { loadFilters, saveFilters } from "./filter-storage"
 export function ExpensesV2({ projectId }: { projectId: string }) {
   const { user } = useLiff()
   const { project, members, loading: projectLoading, projectCurrency, precision } = useProjectData(projectId)
-  const { expenses, loading, deleting, canNotifyLine, deleteExpense, refetch } =
+  const { expenses, loading, deleting, canNotifyLine, deleteNotificationsEnabled, deleteExpense, refetch } =
     useProjectExpenses(projectId, { projectName: project?.name || "" })
   const { convert } = useCurrencyConversion({ projectCurrency, precision })
   const f = useExpenseFilters(expenses, { convertAmount: convert })
@@ -151,7 +151,12 @@ export function ExpensesV2({ projectId }: { projectId: string }) {
                   onClearFilters={f.clearFilters}
                 />
               }
-              onRequestDelete={setDeleteTarget}
+              onRequestDelete={(expense) => {
+                // Start from the saved delete-notification preference; the user
+                // can still override it for this one deletion.
+                setNotifyLine(deleteNotificationsEnabled)
+                setDeleteTarget(expense)
+              }}
               onViewImage={openImage}
             />
             <QuickActions projectId={projectId} onVoice={() => setQuickExpenseOpen(true)} />

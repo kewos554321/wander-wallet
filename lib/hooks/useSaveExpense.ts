@@ -44,6 +44,13 @@ export function useSaveExpense(projectId: string) {
 
   const canNotifyLine = canSendMessages && !isDevMode
   const prefs = mergePreferences(user?.preferences).notifications
+  // The settings page chooses the default, but the per-expense toggle may
+  // override it, so the defaults are display state only.
+  const notifyDefaults = {
+    create: prefs.expenseCreated,
+    update: prefs.expenseUpdated,
+    delete: prefs.expenseDeleted,
+  }
 
   const save = useCallback(
     async (req: SaveRequest): Promise<Result> => {
@@ -87,8 +94,7 @@ export function useSaveExpense(projectId: string) {
           )
         }
 
-        const enabled = req.mode === "create" ? prefs.expenseCreated : prefs.expenseUpdated
-        if (req.notification.requested && canNotifyLine && enabled) {
+        if (req.notification.requested && canNotifyLine) {
           sendExpenseNotificationToChat({
             operationType: req.mode === "create" ? "create" : "update",
             projectName: req.notification.projectName,
@@ -111,7 +117,7 @@ export function useSaveExpense(projectId: string) {
         setSaving(false)
       }
     },
-    [authFetch, projectId, canNotifyLine, prefs.expenseCreated, prefs.expenseUpdated]
+    [authFetch, projectId, canNotifyLine]
   )
 
   const remove = useCallback(
@@ -125,7 +131,7 @@ export function useSaveExpense(projectId: string) {
         }
         invalidateProjectCache(projectId)
         const n = req.notification
-        if (n.requested && canNotifyLine && prefs.expenseDeleted) {
+        if (n.requested && canNotifyLine) {
           sendDeleteNotificationToChat({
             projectName: n.projectName,
             projectId,
@@ -146,8 +152,8 @@ export function useSaveExpense(projectId: string) {
         setDeleting(false)
       }
     },
-    [authFetch, projectId, canNotifyLine, prefs.expenseDeleted]
+    [authFetch, projectId, canNotifyLine]
   )
 
-  return { save, remove, saving, uploadingImage, deleting, canNotifyLine }
+  return { save, remove, saving, uploadingImage, deleting, canNotifyLine, notifyDefaults }
 }

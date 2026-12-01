@@ -44,6 +44,7 @@ vi.mock("@/lib/hooks/useSaveExpense", () => ({
     uploadingImage: false,
     deleting: false,
     canNotifyLine: false,
+    notifyDefaults: { create: true, update: true, delete: true },
   }),
 }))
 

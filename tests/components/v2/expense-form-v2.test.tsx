@@ -26,8 +26,10 @@ vi.mock("@/lib/hooks", async (orig) => ({
 }))
 const mockSave = vi.fn()
 const mockRemove = vi.fn()
+let mockCanNotifyLine = false
+let mockNotifyDefaults = { create: false, update: false, delete: false }
 vi.mock("@/lib/hooks/useSaveExpense", () => ({
-  useSaveExpense: () => ({ save: mockSave, remove: mockRemove, saving: false, uploadingImage: false, deleting: false, canNotifyLine: false }),
+  useSaveExpense: () => ({ save: mockSave, remove: mockRemove, saving: false, uploadingImage: false, deleting: false, canNotifyLine: mockCanNotifyLine, notifyDefaults: mockNotifyDefaults }),
 }))
 // Renders the current location so tests can observe the shared geolocation
 // helper's result being applied to the draft (the real picker is a full UI
@@ -49,6 +51,78 @@ describe("ExpenseFormV2", () => {
     mockPush.mockReset()
     mockAuthFetch.mockReset()
     mockGetCurrentLocation.mockReset().mockResolvedValue(null)
+    mockCanNotifyLine = false
+    mockNotifyDefaults = { create: false, update: false, delete: false }
+  })
+
+  it("starts the create LINE toggle unchecked when create notifications are off by default", () => {
+    mockCanNotifyLine = true
+    mockNotifyDefaults = { create: false, update: true, delete: true }
+    render(<ExpenseFormV2 projectId="p1" mode="create" />)
+    const checkbox = screen.getByRole("checkbox", { name: /通知 LINE 群組/ })
+    expect(checkbox).toBeEnabled()
+    expect(checkbox).not.toBeChecked()
+  })
+
+  it("starts the create LINE toggle checked when create notifications are on by default", () => {
+    mockCanNotifyLine = true
+    mockNotifyDefaults = { create: true, update: true, delete: true }
+    render(<ExpenseFormV2 projectId="p1" mode="create" />)
+    expect(screen.getByRole("checkbox", { name: /通知 LINE 群組/ })).toBeChecked()
+  })
+
+  it("uses the update default for the edit-mode LINE toggle", async () => {
+    mockCanNotifyLine = true
+    mockNotifyDefaults = { create: true, update: false, delete: true }
+    mockAuthFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        id: "e1",
+        amount: 100,
+        currency: "TWD",
+        description: "晚餐",
+        category: "food",
+        image: null,
+        location: null,
+        latitude: null,
+        longitude: null,
+        expenseDate: new Date(2026, 10, 16, 19).toISOString(),
+        payers: [{ memberId: "a", amount: 100, member: { id: "a", displayName: "小雨" } }],
+        participants: [{ memberId: "a", shareAmount: 100, member: { id: "a", displayName: "小雨" } }],
+        splitDetail: null,
+      }),
+    })
+    render(<ExpenseFormV2 projectId="p1" expenseId="e1" mode="edit" />)
+    expect(await screen.findByDisplayValue("晚餐")).toBeInTheDocument()
+    expect(screen.getByRole("checkbox", { name: /通知 LINE 群組/ })).not.toBeChecked()
+  })
+
+  it("uses the delete default for the delete confirmation toggle", async () => {
+    mockCanNotifyLine = true
+    mockNotifyDefaults = { create: true, update: true, delete: false }
+    mockAuthFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        id: "e1",
+        amount: 100,
+        currency: "TWD",
+        description: "晚餐",
+        category: "food",
+        image: null,
+        location: null,
+        latitude: null,
+        longitude: null,
+        expenseDate: new Date(2026, 10, 16, 19).toISOString(),
+        payers: [{ memberId: "a", amount: 100, member: { id: "a", displayName: "小雨" } }],
+        participants: [{ memberId: "a", shareAmount: 100, member: { id: "a", displayName: "小雨" } }],
+        splitDetail: null,
+      }),
+    })
+    render(<ExpenseFormV2 projectId="p1" expenseId="e1" mode="edit" />)
+    expect(await screen.findByDisplayValue("晚餐")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "刪除此筆" }))
+    const dialog = screen.getByRole("dialog")
+    expect(within(dialog).getByRole("checkbox", { name: /通知 LINE 群組/ })).not.toBeChecked()
   })
 
   it("creates with the current user as the sole payer and participant", async () => {

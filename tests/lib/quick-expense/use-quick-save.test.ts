@@ -2,7 +2,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import { renderHook, act } from "@testing-library/react"
 
 const authFetch = vi.fn()
-const liff = { isDevMode: false, canSendMessages: true, user: { preferences: null } }
+const liff = {
+  isDevMode: false,
+  canSendMessages: true,
+  user: { preferences: null as null | { notifications?: { expenseCreated?: boolean } } },
+}
 vi.mock("@/components/auth/liff-provider", () => ({ useAuthFetch: () => authFetch, useLiff: () => liff }))
 const upload = vi.fn()
 vi.mock("@/lib/image-utils", () => ({ uploadImageToR2: (...a: unknown[]) => upload(...a) }))
@@ -23,10 +27,25 @@ const setup = () => renderHook(() => useQuickSave({ projectId: "p1", projectName
 
 beforeEach(() => {
   authFetch.mockReset(); upload.mockReset(); single.mockClear(); batch.mockClear()
-  liff.isDevMode = false; liff.canSendMessages = true
+  liff.isDevMode = false; liff.canSendMessages = true; liff.user = { preferences: null }
 })
 
 describe("useQuickSave", () => {
+  it("exposes the create-notification default for the confirm toggle", () => {
+    liff.user = { preferences: { notifications: { expenseCreated: false } } }
+    const r = setup()
+    expect(r.current.defaultNotifyLine).toBe(false)
+  })
+
+  it("sends when the user opts in despite the off default", async () => {
+    liff.user = { preferences: { notifications: { expenseCreated: false } } }
+    authFetch.mockResolvedValue(ok())
+    const r = setup()
+    await act(async () => {
+      await r.current.save([mk("1")], { notifyLine: true })
+    })
+    expect(single).toHaveBeenCalled()
+  })
   it("posts equal shares and notifies once with the single template", async () => {
     authFetch.mockResolvedValue(ok())
     const r = setup()

@@ -84,6 +84,7 @@ export async function POST(req: NextRequest) {
         lineUserId: user.lineUserId,
         name: user.name,
         image: user.image,
+        preferences: user.preferences,
       },
       sessionToken,
     })

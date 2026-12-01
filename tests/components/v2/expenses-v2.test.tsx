@@ -367,13 +367,14 @@ describe("ExpensesV2 container", () => {
 
   // Sets up the real DeleteExpenseSheet and drives it through the rendered
   // controls (rather than a stub) so the container's delete wiring is exercised.
-  async function openDeleteDialog(options: { canNotifyLine: boolean; uncheck?: boolean; cancel?: boolean }) {
+  async function openDeleteDialog(options: { canNotifyLine: boolean; deleteNotificationsEnabled?: boolean; uncheck?: boolean; cancel?: boolean }) {
     const single = expense({ id: "e1" })
     const hook = {
       expenses: [single],
       loading: false,
       deleting: false,
       canNotifyLine: options.canNotifyLine,
+      deleteNotificationsEnabled: options.deleteNotificationsEnabled ?? true,
       refetch: vi.fn(),
       deleteExpense: vi.fn().mockResolvedValue(true),
       batchDeleteExpenses: vi.fn(),
@@ -403,6 +404,11 @@ describe("ExpensesV2 container", () => {
   it("deletes an expense without the LINE notification once the checkbox is unchecked", async () => {
     const { hook } = await openDeleteDialog({ canNotifyLine: true, uncheck: true })
     await waitFor(() => expect(hook.deleteExpense).toHaveBeenCalledWith("e1", { notifyLine: false }))
+  })
+
+  it("starts the LINE option unchecked when delete notifications are off by default", async () => {
+    const { dialog } = await openDeleteDialog({ canNotifyLine: true, deleteNotificationsEnabled: false })
+    expect(within(dialog).getByRole("checkbox", { name: /通知 LINE 群組/ })).not.toBeChecked()
   })
 
   it("does not delete when the confirmation is cancelled", async () => {
