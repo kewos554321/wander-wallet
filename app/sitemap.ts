@@ -1,29 +1,30 @@
 import type { MetadataRoute } from "next"
+import { absoluteUrl } from "@/lib/seo/site"
+import { GUIDES, guidePath } from "@/lib/seo/guides"
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://wander-wallet-app.vercel.app"
-  const currentDate = new Date()
+  const lastModified = new Date()
 
-  // 公開頁面（不需登入）
+  // 公開頁面（不需登入）。Hash URLs are ignored by crawlers, so only real
+  // routes belong here.
   return [
     {
-      url: baseUrl,
-      lastModified: currentDate,
+      url: absoluteUrl("/"),
+      lastModified,
       changeFrequency: "weekly",
-      priority: 1.0,
-    },
-    // 功能錨點頁面 - 提升 SEO 可見度
-    {
-      url: `${baseUrl}/#features`,
-      lastModified: currentDate,
-      changeFrequency: "monthly",
-      priority: 0.8,
+      priority: 1,
     },
     {
-      url: `${baseUrl}/#faq`,
-      lastModified: currentDate,
-      changeFrequency: "monthly",
+      url: absoluteUrl("/guide"),
+      lastModified,
+      changeFrequency: "weekly",
       priority: 0.8,
     },
+    ...GUIDES.map((guide) => ({
+      url: absoluteUrl(guidePath(guide.slug)),
+      lastModified: new Date(guide.updatedAt),
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
   ]
 }
