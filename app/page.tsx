@@ -27,6 +27,7 @@ import {
   History
 } from "lucide-react"
 import Link from "next/link"
+import { GUIDES, guidePath } from "@/lib/seo/guides"
 import { ModeToggle } from "@/components/system/mode-toggle"
 import { CopyrightYear } from "@/components/system/copyright-year"
 import {
@@ -276,6 +277,11 @@ export default function HomePage() {
                   FAQ
                 </Button>
               </a>
+              <Link href="/guide" aria-label="查看旅遊分帳教學">
+                <Button variant="ghost" size="sm" className="text-muted-foreground">
+                  教學
+                </Button>
+              </Link>
               <ModeToggle />
             </div>
           </div>
@@ -443,6 +449,43 @@ export default function HomePage() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Guide articles (internal links so crawlers can reach them) */}
+      <section id="guides" className="scroll-mt-14 px-6 py-12 bg-muted/50" aria-labelledby="guides-title">
+        <div className="max-w-lg mx-auto space-y-6">
+          <div className="text-center space-y-2">
+            <h2 id="guides-title" className="text-xl font-bold text-foreground">
+              旅遊分帳教學
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              分帳算法、LINE 群組記帳、多幣別換算
+            </p>
+          </div>
+
+          <div className="grid gap-4">
+            {GUIDES.map((guide) => (
+              <Link
+                key={guide.slug}
+                href={guidePath(guide.slug)}
+                className="block rounded-xl bg-card border border-border/50 p-4 shadow-sm hover:shadow-md transition-shadow"
+              >
+                <h3 className="font-semibold text-foreground">{guide.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
+                  {guide.description}
+                </p>
+              </Link>
+            ))}
+          </div>
+
+          <div className="text-center">
+            <Link href="/guide">
+              <Button variant="outline" size="sm">
+                查看全部教學
+              </Button>
+            </Link>
           </div>
         </div>
       </section>
@@ -619,6 +662,11 @@ export default function HomePage() {
             <strong>Wander Wallet</strong> - 免費旅遊分帳 App
           </p>
           <p>專為 LINE 用戶打造的群組分帳工具</p>
+          <p>
+            <Link href="/guide" className="underline underline-offset-4 hover:text-foreground">
+              旅遊分帳教學
+            </Link>
+          </p>
           <p className="text-xs">
             © <CopyrightYear /> Wander Wallet. All rights reserved.
           </p>
